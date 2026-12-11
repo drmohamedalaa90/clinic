@@ -56,7 +56,12 @@
   <div id="modalRoot" class="modal-root hidden"></div>
   <div id="toastRoot" class="toast-root"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2.109.0"></script>
+  <script>
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0"><\/script>');
+    }
+  </script>
   <script src="js/supabase-client.js"></script>
 
   <script src="js/core.js?v=81"></script>
