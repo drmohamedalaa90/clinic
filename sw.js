@@ -1,4 +1,4 @@
-const CACHE = 'operation-clinic-v95-appointments-clean';
+const CACHE = 'operation-clinic-v97-sdk-fallback';
 
 const STATIC = [
   './',
