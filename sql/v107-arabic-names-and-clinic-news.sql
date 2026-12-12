@@ -93,3 +93,8 @@ create policy "Management delete news images" on storage.objects
   for delete to authenticated
   using (bucket_id = 'clinic-news'
          and (private.has_role('owner') or private.has_role('manager') or private.has_role('deputy_manager')));
+
+-- V108 fix: storage.objects evaluates every INSERT/SELECT policy, so the callers
+-- must be able to execute the helper checks used by the other buckets' policies.
+grant execute on function private.can_manage_finance() to authenticated;
+grant execute on function private.can_read_clinical_file(text) to authenticated;
