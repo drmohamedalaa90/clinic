@@ -1,4 +1,4 @@
-const CACHE = 'operation-clinic-v114-login-name';
+const CACHE = 'operation-clinic-v115-aced-icon';
 
 const STATIC = [
   './',

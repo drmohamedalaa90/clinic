@@ -5401,3 +5401,8 @@ html,body{overscroll-behavior-y:none}
 
 /* V113: side margins on every phone page; no sideways drift */
 @media (max-width:900px){.main-area{overflow-x:clip}.main-content{padding-left:14px;padding-right:14px}}
+
+/* V115: ACED badge fits its box */
+.brand-mark{font-size:19px;letter-spacing:.02em}
+.mini-logo{font-size:11px;letter-spacing:.02em}
+.sidebar .mini-logo{font-size:9.5px;letter-spacing:0}
