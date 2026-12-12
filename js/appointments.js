@@ -2597,7 +2597,7 @@
         const list=rows.filter(x=>dayKey(x.scheduled_start)===date);
         const isToday=date===C.cairoDate();
         return `
-          <article class="scheduler-day-card diag-day ${isToday?'is-today':''}">
+          <article class="diag-day ${isToday?'is-today':''}">
             <header class="diag-day-header">
               <div>
                 <strong>${weekdayName(date)}</strong>

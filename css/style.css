@@ -4528,6 +4528,7 @@ html[dir="rtl"] .navigation .nav-item.active::before {
    ============================================================ */
 
 .diag-mode .v51-extra-btn,
+.diag-mode .v59-day-plus,
 .diag-mode #resetAppointmentsTest {
   display: none !important;
 }
@@ -4568,6 +4569,18 @@ html[dir="rtl"] .navigation .nav-item.active::before {
   min-height: 230px;
   display: flex;
   flex-direction: column;
+  padding: 13px 10px 15px;
+  border-inline-end: 1px solid var(--border);
+  background: #fff;
+}
+
+.diag-day:last-child {
+  border-inline-end: 0;
+}
+
+html[dir="rtl"] .diag-day {
+  direction: rtl;
+  text-align: right;
 }
 
 .diag-day.is-today {
