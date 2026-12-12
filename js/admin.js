@@ -38,8 +38,30 @@
     const {data,error}=await c.sb.rpc('frontend_list_clinic_users');
     if(error){c.toast(error.message,'error');return;}
     const users=data||[];
-    document.getElementById('mainContent').innerHTML=`<section class="page-toolbar"><div><span class="eyebrow">OWNER</span><h2>${c.lang==='ar'?'المستخدمون والصلاحيات':'Users & roles'}</h2><p class="muted">${c.lang==='ar'?'إدارة الاسم، اسم المستخدم، الحالة والصلاحيات.':'Manage display names, usernames, active state and roles.'}</p></div></section><section class="content-card"><div class="table-wrap"><table class="data-table"><thead><tr><th>${c.lang==='ar'?'المستخدم':'User'}</th><th>${c.lang==='ar'?'البريد':'Email'}</th><th>${c.lang==='ar'?'اسم المستخدم':'Username'}</th><th>${c.lang==='ar'?'الصلاحيات':'Roles'}</th><th>${c.lang==='ar'?'الحالة':'Status'}</th><th></th></tr></thead><tbody>${users.map(u=>`<tr><td><strong>${c.escape(u.display_name||'—')}</strong></td><td>${c.escape(u.email||'—')}</td><td>${c.escape(u.username||'—')}</td><td><div class="chips-list">${(u.roles||[]).map(r=>`<span class="info-chip">${c.escape(roleLabels[r]||r)}</span>`).join('')}</div></td><td>${c.statusPill(u.is_active?'active':'inactive')}</td><td><button class="table-action" data-edit-user="${u.id}">${c.lang==='ar'?'تعديل':'Edit'}</button></td></tr>`).join('')}</tbody></table></div></section>`;
+    document.getElementById('mainContent').innerHTML=`<section class="page-toolbar"><div><span class="eyebrow">OWNER</span><h2>${c.lang==='ar'?'المستخدمون والصلاحيات':'Users & roles'}</h2><p class="muted">${c.lang==='ar'?'إدارة الاسم، اسم المستخدم، الحالة والصلاحيات.':'Manage display names, usernames, active state and roles.'}</p></div><div class="toolbar-actions"><button id="addClinicUser" class="primary-button compact">＋ ${c.lang==='ar'?'إضافة مستخدم':'Add User'}</button></div></section><section class="content-card"><div class="table-wrap"><table class="data-table"><thead><tr><th>${c.lang==='ar'?'المستخدم':'User'}</th><th>${c.lang==='ar'?'البريد':'Email'}</th><th>${c.lang==='ar'?'اسم المستخدم':'Username'}</th><th>${c.lang==='ar'?'الصلاحيات':'Roles'}</th><th>${c.lang==='ar'?'الحالة':'Status'}</th><th></th></tr></thead><tbody>${users.map(u=>`<tr><td><strong>${c.escape(u.display_name||'—')}</strong></td><td>${c.escape(u.email||'—')}</td><td>${c.escape(u.username||'—')}</td><td><div class="chips-list">${(u.roles||[]).map(r=>`<span class="info-chip">${c.escape(roleLabels[r]||r)}</span>`).join('')}</div></td><td>${c.statusPill(u.is_active?'active':'inactive')}</td><td><button class="table-action" data-edit-user="${u.id}">${c.lang==='ar'?'تعديل':'Edit'}</button></td></tr>`).join('')}</tbody></table></div></section>`;
+    document.getElementById('addClinicUser').onclick=createUser;
     document.querySelectorAll('[data-edit-user]').forEach(b=>b.onclick=()=>editUser(users.find(x=>x.id===b.dataset.editUser)));
+  }
+
+  function createUser(){
+    const c=C(); if(!c.hasRole('owner'))return;
+    const ar=c.lang==='ar';
+    c.showModal({title:ar?'إضافة مستخدم':'Add User',body:`<form id="createClinicUser" class="form-grid"><label>${ar?'الاسم':'Display name'}<input name="display_name" class="control" required maxlength="150"></label><label>${ar?'البريد':'Email'}<input name="email" class="control" type="email" required></label><label>${ar?'اسم المستخدم':'Username'}<input name="username" class="control" required pattern="[a-zA-Z0-9_.\x2d]{1,80}"></label><label>${ar?'كلمة المرور':'Password'}<input name="password" class="control" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label><label>${ar?'تأكيد كلمة المرور':'Confirm password'}<input name="confirm" class="control" type="password" autocomplete="new-password" required></label><div class="full-span role-check-grid">${Object.entries(roleLabels).map(([r,label])=>`<label class="role-check"><input type="checkbox" name="roles" value="${r}" ${r==='secretary'?'checked':''}> ${label}</label>`).join('')}</div><label class="inline-check"><input type="checkbox" name="active" checked> ${ar?'حساب نشط':'Active account'}</label><div class="form-actions full-span"><button type="submit" class="primary-button compact">${ar?'إنشاء المستخدم':'Create User'}</button></div></form>`,onOpen:root=>{
+      const form=root.querySelector('#createClinicUser');
+      form.onsubmit=async e=>{
+        e.preventDefault();
+        const f=new FormData(form), roles=f.getAll('roles');
+        if(f.get('password')!==f.get('confirm'))return c.toast(ar?'كلمتا المرور غير متطابقتين':'Passwords do not match','error');
+        if(!roles.length)return c.toast(ar?'اختر صلاحية':'Select at least one role','error');
+        const button=form.querySelector('[type=submit]');button.disabled=true;
+        try{
+          const {data,error}=await c.sb.functions.invoke('clinic-owner-create-user',{body:{display_name:f.get('display_name'),email:f.get('email'),username:f.get('username'),password:f.get('password'),roles,is_active:f.has('active')}});
+          if(error){let msg=error.message;try{msg=(await error.context.json()).error||msg;}catch{}throw new Error(msg);}
+          if(!data?.id)throw new Error('Account creation not confirmed');
+          form.reset();c.closeModal();c.toast(ar?'تم إنشاء المستخدم':'User created');await usersPage();
+        }catch(err){c.toast(err.message,'error');}finally{button.disabled=false;}
+      };
+    }});
   }
 
   function editUser(u){
