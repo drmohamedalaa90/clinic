@@ -4750,3 +4750,42 @@ html[dir="rtl"] .diag-day {
 @media (max-width: 700px) {
   .diag-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* V102 — working hours: open-ended period + extend button */
+.hours-period {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hours-open-ended {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.hours-extend-btn {
+  width: 26px;
+  height: 26px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #b7e0d8;
+  border-radius: 7px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hours-extend-btn:hover {
+  background: #d3eee9;
+  border-color: var(--primary);
+}
+
+.hours-extend-btn:disabled {
+  opacity: .5;
+  cursor: wait;
+}

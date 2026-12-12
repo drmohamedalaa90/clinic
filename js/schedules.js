@@ -151,11 +151,25 @@
                   </td>
 
                   <td>
-                    ${Clinic.formatDate(row.effective_from)}
-                    ${row.effective_until
-                      ? ` → ${Clinic.formatDate(row.effective_until)}`
-                      : ''
-                    }
+                    <span class="hours-period">
+                      <span>
+                        ${Clinic.formatDate(row.effective_from)}
+                        →
+                        ${row.effective_until
+                          ? Clinic.formatDate(row.effective_until)
+                          : `<span class="hours-open-ended">${Clinic.lang==='ar'?'بدون نهاية':'No end date'}</span>`
+                        }
+                      </span>
+                      ${editable && row.effective_until
+                        ? `<button
+                             type="button"
+                             class="hours-extend-btn"
+                             data-extend-hours="${row.id}"
+                             title="${Clinic.lang==='ar'?'مدّ الفترة بدون تاريخ انتهاء':'Extend with no end date'}"
+                           >∞</button>`
+                        : ''
+                      }
+                    </span>
                   </td>
 
                   <td>
@@ -490,6 +504,40 @@
               C.lang==='ar'
                 ?'تم تحديث الجدول'
                 :'Schedule updated'
+            );
+
+            refresh();
+          };
+        });
+
+      document
+        .querySelectorAll(
+          '[data-extend-hours]'
+        )
+        .forEach(button=>{
+          button.onclick=async()=>{
+            if(!confirm(
+              C.lang==='ar'
+                ?'مدّ ساعات العمل هذه بدون تاريخ انتهاء؟'
+                :'Extend these working hours with no end date?'
+            )) return;
+
+            button.disabled=true;
+
+            const {error}=await C.sb
+              .from('doctor_working_hours')
+              .update({effective_until:null})
+              .eq('id',button.dataset.extendHours);
+
+            if(error){
+              button.disabled=false;
+              return C.toast(error.message,'error');
+            }
+
+            C.toast(
+              C.lang==='ar'
+                ?'تم مدّ الفترة بدون نهاية'
+                :'Extended with no end date'
             );
 
             refresh();

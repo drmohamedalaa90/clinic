@@ -1,4 +1,4 @@
-const CACHE = 'operation-clinic-v101-ecg-no-extra-plus';
+const CACHE = 'operation-clinic-v102-hours-extend';
 
 const STATIC = [
   './',
