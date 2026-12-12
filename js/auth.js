@@ -2,8 +2,8 @@ const sb = window.supabaseClient;
 
 const translations = {
   en: {
-    clinicName: "Operation Clinic",
-    clinicSubtitle: "Secure Clinic Management System",
+    clinicName: "Alaa Clinic",
+    clinicSubtitle: "Cardiology • Endocrinology & Diabetes",
     doctor1: "Dr. Ahmed Alaa",
     doctor2: "Dr. Mohamed Alaa",
     welcome: "Welcome back",
@@ -20,8 +20,8 @@ const translations = {
     serverError: "Clinic authentication service is temporarily unavailable. Please try again shortly."
   },
   ar: {
-    clinicName: "عيادة العمليات",
-    clinicSubtitle: "نظام إدارة العيادة الآمن",
+    clinicName: "عيادة علاء",
+    clinicSubtitle: "أمراض القلب • الغدد الصماء والسكر",
     doctor1: "د. أحمد علاء",
     doctor2: "د. محمد علاء",
     welcome: "مرحباً بعودتك",

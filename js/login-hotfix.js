@@ -32,12 +32,12 @@
     if (lang === 'ar') {
       if (title) {
         title.textContent =
-          'إدارة العيادة';
+          'عيادة علاء';
       }
 
       if (subtitle) {
         subtitle.textContent =
-          'نظام إدارة العيادة';
+          'أمراض القلب • الغدد الصماء والسكر';
       }
 
       if (doctor1) {
@@ -51,17 +51,17 @@
       }
 
       document.title =
-        'إدارة العيادة';
+        'عيادة علاء';
     }
     else {
       if (title) {
         title.textContent =
-          'Operation Clinic';
+          'Alaa Clinic';
       }
 
       if (subtitle) {
         subtitle.textContent =
-          'Secure Clinic Management System';
+          'Cardiology • Endocrinology & Diabetes';
       }
 
       if (doctor1) {
@@ -75,7 +75,7 @@
       }
 
       document.title =
-        'Operation Clinic';
+        'Alaa Clinic';
     }
   }
 
