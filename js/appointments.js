@@ -2587,7 +2587,7 @@
             </div>
             ${canBook&&x.status==='booked'?`
               <div class="diag-booking-actions">
-                <button type="button" class="diag-action done" data-diag-id="${x.id}" data-diag-status="completed">✓ ${ar?'تم':'Done'}</button>
+                <button type="button" class="diag-action done" data-diag-id="${x.id}" data-diag-ecg="${x.ecg?1:0}" data-diag-echo="${x.echo?1:0}" data-diag-status="completed">✓ ${ar?'تم':'Done'}</button>
                 <button type="button" class="diag-action cancel" data-diag-id="${x.id}" data-diag-status="cancelled">✕ ${ar?'إلغاء':'Cancel'}</button>
               </div>`:''}
           </div>`;
@@ -2642,6 +2642,10 @@
       root.querySelectorAll('[data-diag-status]').forEach(b=>
         b.onclick=async()=>{
           const done=b.dataset.diagStatus==='completed';
+          if(done&&window.ClinicDiagnostics){
+            if(await window.ClinicDiagnostics.complete(b.dataset.diagId,b.dataset.diagEcg==='1',b.dataset.diagEcho==='1')) refresh();
+            return;
+          }
           if(!confirm(done
             ?(ar?'تأكيد إتمام الفحص؟':'Mark this ECG / ECHO as completed?')
             :(ar?'تأكيد إلغاء الحجز؟':'Cancel this ECG / ECHO booking?'))) return;
@@ -3762,7 +3766,7 @@
                 <div class="rx-actions">
                   ${x.status==='booked'?`
                     <button type="button" class="rx-btn rx-btn-quiet" data-diag-id="${x.id}" data-diag-status="cancelled">${txt('Cancel','إلغاء')}</button>
-                    <button type="button" class="rx-btn rx-btn-checkin" data-diag-id="${x.id}" data-diag-status="completed">✓ ${txt('Done','تم')}</button>`:''}
+                    <button type="button" class="rx-btn rx-btn-checkin" data-diag-id="${x.id}" data-diag-ecg="${x.ecg?1:0}" data-diag-echo="${x.echo?1:0}" data-diag-status="completed">✓ ${txt('Done','تم')}</button>`:''}
                 </div>
               </article>`;
           }).join('')}
@@ -3830,6 +3834,10 @@
       area.querySelectorAll('[data-diag-status]').forEach(button=>{
         button.onclick=async()=>{
           const done=button.dataset.diagStatus==='completed';
+          if(done&&window.ClinicDiagnostics){
+            if(await window.ClinicDiagnostics.complete(button.dataset.diagId,button.dataset.diagEcg==='1',button.dataset.diagEcho==='1')) refresh();
+            return;
+          }
           if(!confirm(done
             ?txt('Mark this ECG / ECHO as done?','تأكيد إتمام الفحص؟')
             :txt('Cancel this ECG / ECHO booking?','تأكيد إلغاء الحجز؟'))) return;
