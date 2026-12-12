@@ -4179,3 +4179,209 @@ html[dir="rtl"] .mini-calendar-days {
   color:#9a6a4a;
   font-size:8px;
 }
+
+
+/* ============================================================
+   BOOKING MODAL — scrollable body, pinned Book button,
+   ECG / ECHO add-on card
+   ============================================================ */
+
+@media (min-width: 900px) {
+  .booking-modal-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .booking-modal-card .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    padding-bottom: 0 !important;
+  }
+}
+
+.booking-modal-card .booking-submit-row {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 4px -13px 0;
+  padding: 12px 16px;
+  background: linear-gradient(to bottom, rgba(255,255,255,.88), #fff 35%);
+  border-top: 1px solid var(--border);
+}
+
+.booking-modal-card .booking-submit-row .primary-button {
+  min-width: 220px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 800;
+  border-radius: 12px;
+}
+
+.diag-addon {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #cfe7e2;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f6fcfb 0%, #eef8f6 100%);
+}
+
+.diag-addon.is-standalone {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(22,132,119,.08);
+}
+
+.diag-addon-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.diag-addon-head strong {
+  display: block;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.diag-addon-head small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.diag-addon-icon {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #fde8ea;
+  color: #d33a4b;
+  font-size: 16px;
+}
+
+.diag-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.diag-option {
+  position: relative;
+  display: block;
+  margin: 0;
+  cursor: pointer;
+}
+
+.diag-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.diag-option-box {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px 10px 38px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+  position: relative;
+}
+
+[dir="rtl"] .diag-option-box {
+  padding: 10px 38px 10px 12px;
+}
+
+.diag-option-box::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border: 1.5px solid #b8c3d1;
+  border-radius: 5px;
+  background: #fff;
+  transition: all .15s;
+}
+
+.diag-option-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  color: var(--text);
+}
+
+.diag-option-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.diag-option:hover .diag-option-box {
+  border-color: #9fd3c9;
+}
+
+.diag-option input:checked + .diag-option-box {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 2px 8px rgba(22,132,119,.12);
+}
+
+.diag-option input:checked + .diag-option-box::before {
+  border-color: var(--primary);
+  background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;
+}
+
+.diag-option input:focus-visible + .diag-option-box {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.diag-time {
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.diag-time.hidden,
+.booking-visit-kind.hidden {
+  display: none !important;
+}
+@media (min-width: 900px) {
+  /* Explicit placement so sections never overlap, whether or not
+     the phone-first box is injected. */
+  .booking-modal-card .booking-form-v2 > .booking-form-section:has(#bookingDoctor) {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+  }
+  .booking-modal-card .booking-form-v2 > .booking-phone-first {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    margin: 0 !important;
+    align-self: start;
+  }
+  .booking-modal-card .booking-form-v2 > .booking-form-section:has(#newPatientPanel) {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+  }
+  .booking-modal-card .booking-form-v2 > .booking-form-section:has(#bookingNotes) {
+    grid-column: 1 / -1 !important;
+    grid-row: 3 !important;
+  }
+  .booking-modal-card .booking-form-v2 > .booking-submit-row {
+    grid-row: 4 !important;
+  }
+}

@@ -221,7 +221,9 @@
     );
 
     C.showModal({
-      title:C.lang==='ar'?'حجز موعد':'Book appointment',
+      title:diagnosticOnly
+        ?(C.lang==='ar'?'حجز رسم قلب / إيكو':'Book ECG / ECHO')
+        :(C.lang==='ar'?'حجز موعد':'Book appointment'),
       wide:true,
 
       body:`
@@ -309,7 +311,37 @@
               </label>
             </div>
 
-            <div style="padding:12px;background:#edf8f6;border-radius:10px;margin-top:12px"><strong>ECG / ECHO</strong><div style="display:flex;gap:20px;margin:8px 0"><label><input type="checkbox" id="bookECG"> ECG</label><label><input type="checkbox" id="bookECHO"> ECHO</label></div><label>${C.lang==='ar'?'وقت الفحوصات (اختياري)' : 'Investigation time (optional)' }<input id="diagnosticTime" type="time" class="control"></label></div>
+            <div id="diagAddon" class="diag-addon">
+              <div class="diag-addon-head">
+                <span class="diag-addon-icon" aria-hidden="true">♥</span>
+                <div>
+                  <strong>${C.lang==='ar'?'رسم قلب / إيكو':'ECG / ECHO'}</strong>
+                  <small id="diagAddonSub">${diagnosticOnly
+                    ?(C.lang==='ar'?'اختر الفحص المطلوب':'Choose the investigation to book')
+                    :(C.lang==='ar'?'أضف فحصاً لنفس المريض (اختياري)':'Add an investigation for this patient (optional)')}</small>
+                </div>
+              </div>
+              <div class="diag-options">
+                <label class="diag-option">
+                  <input type="checkbox" id="bookECG">
+                  <span class="diag-option-box">
+                    <span class="diag-option-title">ECG</span>
+                    <span class="diag-option-sub">${C.lang==='ar'?'رسم قلب':'Electrocardiogram'}</span>
+                  </span>
+                </label>
+                <label class="diag-option">
+                  <input type="checkbox" id="bookECHO">
+                  <span class="diag-option-box">
+                    <span class="diag-option-title">ECHO</span>
+                    <span class="diag-option-sub">${C.lang==='ar'?'إيكو على القلب':'Echocardiography'}</span>
+                  </span>
+                </label>
+              </div>
+              <label id="diagTimeWrap" class="diag-time hidden">
+                ${C.lang==='ar'?'وقت الفحص (اختياري — افتراضياً وقت الكشف)':'Investigation time (optional — defaults to the visit time)'}
+                <input id="diagnosticTime" type="time" class="control">
+              </label>
+            </div>
             <div
               id="slotHint"
               class="small-note"
@@ -351,7 +383,7 @@
               </div>
             </div>
 
-            <label class="booking-visit-kind">
+            <label id="bookingVisitKind" class="booking-visit-kind">
               ${C.lang==='ar'
                 ?'كشف أو استشارة'
                 :'Examination or consultation'}
@@ -499,6 +531,7 @@
 
           <div class="booking-submit-row">
             <button
+              id="bookingSubmitButton"
               class="primary-button compact"
               type="submit"
             >
@@ -588,7 +621,21 @@
 
         async function loadSlots(){
           if(doctor.value==='diagnostics'){
-            slot.innerHTML='<option value="">Select time</option>'+Array.from({length:24},(_,i)=>{const hour=String(i).padStart(2,'0');return `<option value="${dateInput.value}T${hour}:00:00|${dateInput.value}T${hour}:59:00">${hour}:00</option>`}).join('');return;
+            // ECG / ECHO: 30-minute times from 09:00 to 22:30 (Cairo wall time).
+            const times=[];
+            for(let m=9*60;m<=22*60+30;m+=30){
+              const pad=n=>String(n).padStart(2,'0');
+              const hh=Math.floor(m/60),mm=m%60;
+              const end=m+29;
+              const h12=((hh+11)%12)+1;
+              const ampm=C.lang==='ar'?(hh<12?'ص':'م'):(hh<12?'AM':'PM');
+              times.push(`<option value="${dateInput.value}T${pad(hh)}:${pad(mm)}:00|${dateInput.value}T${pad(Math.floor(end/60))}:${pad(end%60)}:00">${h12}:${pad(mm)} ${ampm}</option>`);
+            }
+            slot.innerHTML=`<option value="">${C.lang==='ar'?'اختر الوقت':'Select time'}</option>`+times.join('');
+            hint.textContent=C.lang==='ar'
+              ?'مواعيد رسم القلب والإيكو مستقلة عن مواعيد الأطباء.'
+              :'ECG / ECHO times are independent of the doctors’ schedules.';
+            return;
           }
           if(!doctor.value || !dateInput.value){
             slot.innerHTML='<option value="">—</option>';
@@ -670,7 +717,35 @@
               );
         }
 
-        doctor.onchange=loadSlots;
+        const ecgBox=root.querySelector('#bookECG');
+        const echoBox=root.querySelector('#bookECHO');
+        const submitButton=root.querySelector('#bookingSubmitButton');
+
+        function applyDiagMode(){
+          const standalone=doctor.value==='diagnostics';
+          const anyTest=ecgBox.checked||echoBox.checked;
+          const tests=[ecgBox.checked&&'ECG',echoBox.checked&&'ECHO'].filter(Boolean).join(' + ');
+
+          root.querySelector('#bookingVisitKind')?.classList.toggle('hidden',standalone);
+          root.querySelector('#diagTimeWrap').classList.toggle('hidden',standalone||!anyTest);
+          root.querySelector('#diagAddon').classList.toggle('is-standalone',standalone);
+
+          submitButton.textContent=standalone
+            ?(C.lang==='ar'?'تأكيد حجز ':'Book ')+(tests||'ECG / ECHO')
+            :anyTest
+              ?(C.lang==='ar'?'تأكيد الحجز + ':'Book appointment + ')+tests
+              :(C.lang==='ar'?'تأكيد الحجز':'Book appointment');
+        }
+
+        ecgBox.onchange=applyDiagMode;
+        echoBox.onchange=applyDiagMode;
+
+        doctor.onchange=()=>{
+          applyDiagMode();
+          loadSlots();
+        };
+
+        applyDiagMode();
 
         dateInput.onchange=()=>{
           updateLongBookingDate();
@@ -872,9 +947,11 @@
           C.closeModal();
 
           C.toast(
-            C.lang==='ar'
-              ?'تم إنشاء المريض والحجز بنجاح.'
-              :'Patient and appointment saved.'
+            standalone
+              ?(C.lang==='ar'?'تم حجز رسم القلب / الإيكو.':'ECG / ECHO booked.')
+              :(C.lang==='ar'
+                ?'تم إنشاء المريض والحجز بنجاح.'
+                :'Patient and appointment saved.')
           );
 
           window.ClinicNotifications?.refresh?.();

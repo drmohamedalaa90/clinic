@@ -1,4 +1,4 @@
-const CACHE = 'operation-clinic-v98-ecg-echo';
+const CACHE = 'operation-clinic-v99-ecg-echo-form';
 
 const STATIC = [
   './',
