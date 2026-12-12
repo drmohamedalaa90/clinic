@@ -3618,83 +3618,238 @@
     C.setTitle(C.t('reception'));
     await C.loadDoctors(true);
 
+    const ar=C.lang==='ar';
+    const txt=(en,a)=>ar?a:en;
+    let filter='all';
+    let lastRows=[];
+    let lastPatients=new Map();
+    let lastDiag=[];
+
     document.getElementById('mainContent').innerHTML=`
-      <section class="page-toolbar">
+      <section class="page-toolbar rx-toolbar">
         <div>
-          <span class="eyebrow">
-            ${C.lang==='ar'?'اليوم':'TODAY'}
-          </span>
-
-          <h2>
-            ${C.lang==='ar'
-              ?'مكتب الاستقبال'
-              :'Reception Desk'}
-          </h2>
+          <span class="eyebrow">${txt('TODAY','اليوم')}</span>
+          <h2>${txt('Reception Desk','مكتب الاستقبال')}</h2>
+          <p id="rxDateLong" class="muted"></p>
         </div>
-
-        <button
-          id="receptionBook"
-          class="primary-button compact"
-        >
-          + ${C.lang==='ar'
-            ?'حجز'
-            :'Booking'}
+        <button id="receptionBook" class="primary-button compact">
+          + ${txt('New booking','حجز جديد')}
         </button>
       </section>
 
-      <section class="content-card">
-        <div class="filter-row">
-          <input
-            id="receptionDate"
-            type="date"
-            value="${C.cairoDate()}"
-            class="control"
-          >
-
-          <select
-            id="receptionDoctor"
-            class="control"
-          >
-            <option value="">
-              ${C.lang==='ar'
-                ?'كل الأطباء'
-                :'All doctors'}
-            </option>
-
-            ${C.doctors.map(d=>`
-              <option value="${d.id}">
-                ${C.escape(C.doctorName(d.id))}
-              </option>
-            `).join('')}
-          </select>
-
-          <button
-            id="refreshReception"
-            class="secondary-button"
-          >
-            ${C.lang==='ar'
-              ?'تحديث'
-              :'Refresh'}
-          </button>
+      <section class="rx-controls">
+        <div class="rx-date-nav">
+          <button id="rxPrevDay" class="secondary-button rx-icon-btn" type="button" title="${txt('Previous day','اليوم السابق')}">${ar?'›':'‹'}</button>
+          <input id="receptionDate" type="date" value="${C.cairoDate()}" class="control">
+          <button id="rxNextDay" class="secondary-button rx-icon-btn" type="button" title="${txt('Next day','اليوم التالي')}">${ar?'‹':'›'}</button>
+          <button id="rxToday" class="secondary-button" type="button">${txt('Today','اليوم')}</button>
         </div>
-
-        <div
-          id="receptionArea"
-          class="space-top"
-        ></div>
+        <div class="rx-filters-right">
+          <select id="receptionDoctor" class="control">
+            <option value="">${txt('All doctors','كل الأطباء')}</option>
+            ${C.doctors.map(d=>`<option value="${d.id}">${C.escape(C.doctorName(d.id))}</option>`).join('')}
+          </select>
+          <button id="refreshReception" class="secondary-button" type="button">↻ ${txt('Refresh','تحديث')}</button>
+        </div>
       </section>
+
+      <section id="rxSummary" class="rx-summary"></section>
+      <nav id="rxTabs" class="rx-tabs"></nav>
+      <div id="receptionArea"></div>
     `;
 
-    async function refresh(){
-      const date=
-        document.getElementById(
-          'receptionDate'
-        ).value;
+    // Which bucket each appointment status belongs to.
+    const BUCKET={
+      booked:'expected', confirmed:'expected',
+      arrived:'arrived',
+      waiting:'inclinic', with_doctor:'inclinic',
+      completed:'done',
+      cancelled:'closed', no_show:'closed', rescheduled:'closed'
+    };
 
-      const doctor=
-        document.getElementById(
-          'receptionDoctor'
-        ).value||null;
+    const TABS=[
+      ['all',txt('All','الكل')],
+      ['expected',txt('Expected','لم يصل بعد')],
+      ['arrived',txt('Arrived','وصل')],
+      ['inclinic',txt('With doctor','عند الطبيب')],
+      ['done',txt('Done','تم الكشف')],
+      ['closed',txt('Cancelled / no-show','ملغي / لم يحضر')]
+    ];
+
+    // Main (big) action per status; the rest are secondary.
+    const PRIMARY={booked:'checkin',confirmed:'checkin',arrived:'send'};
+
+    const doctorIndex=id=>Math.max(0,C.doctors.findIndex(d=>d.id===id))%4;
+
+    function patientName(p){
+      return ar
+        ?(p.arabic_name||p.english_name||'—')
+        :(p.english_name||p.arabic_name||'—');
+    }
+
+    function hourKey(iso){
+      return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',hourCycle:'h23'}).format(new Date(iso));
+    }
+
+    function hourLabel(h){
+      const n=Number(h);
+      const h12=((n+11)%12)+1;
+      return `${h12}:00 ${n<12?txt('AM','ص'):txt('PM','م')}`;
+    }
+
+    function actionButton(kind,a,primary){
+      if(kind==='reschedule'){
+        return `<button type="button" class="rx-btn rx-btn-ghost" data-reschedule="${a.id}" data-doctor="${a.doctor_id}">
+          ${receptionActionLabel('reschedule')}</button>`;
+      }
+      const cls=primary
+        ?(kind==='send'?'rx-btn rx-btn-send':'rx-btn rx-btn-checkin')
+        :(kind==='cancel'||kind==='noshow'?'rx-btn rx-btn-quiet':'rx-btn rx-btn-ghost');
+      const icon={checkin:'✓ ',send:'➜ ',noshow:'',cancel:''}[kind]||'';
+      return `<button type="button" class="${cls}" data-action="${kind}" data-id="${a.id}">${icon}${receptionActionLabel(kind)}</button>`;
+    }
+
+    function rowHtml(a,seq){
+      const p=lastPatients.get(a.patient_id)||{};
+      const acts=statusActions[a.status]||[];
+      const primaryKind=PRIMARY[a.status];
+      const primary=primaryKind&&acts.includes(primaryKind)?primaryKind:null;
+      const secondary=acts.filter(k=>k!==primary);
+      const other=ar?p.english_name:p.arabic_name;
+
+      return `
+        <article class="rx-row bucket-${BUCKET[a.status]||'other'}">
+          <div class="rx-seq">${seq}</div>
+          <div class="rx-patient">
+            <div class="rx-name">${C.escape(patientName(p))}</div>
+            <div class="rx-meta">
+              ${p.medical_record_number?`<span class="rx-mrn" dir="ltr">${C.escape(p.medical_record_number)}</span>`:''}
+              <span class="rx-doctor doc-${doctorIndex(a.doctor_id)}">${C.escape(C.doctorName(a.doctor_id))}</span>
+              ${p.mobile?`<a class="rx-phone" href="tel:${C.escape(p.mobile)}" dir="ltr">☎ ${C.escape(p.mobile)}</a>`:''}
+              ${other&&other!==patientName(p)?`<span class="rx-alt">${C.escape(other)}</span>`:''}
+            </div>
+          </div>
+          <div class="rx-status"><span class="rx-pill st-${C.escape(a.status)}">${C.escape(appointmentStatusLabel(a.status))}</span></div>
+          <div class="rx-actions">
+            ${secondary.map(k=>actionButton(k,a,false)).join('')}
+            ${primary?actionButton(primary,a,true):''}
+          </div>
+        </article>`;
+    }
+
+    function diagHtml(){
+      if(!lastDiag.length) return '';
+      return `
+        <section class="rx-hour rx-diag">
+          <header class="rx-hour-head">
+            <strong>♥ ${txt('ECG / ECHO today','رسم القلب / الإيكو اليوم')}</strong>
+            <span>${lastDiag.length}</span>
+          </header>
+          ${lastDiag.map(x=>{
+            const name=patientName(x.patients||{});
+            return `
+              <article class="rx-row bucket-${x.status==='completed'?'done':x.status==='cancelled'?'closed':'expected'}">
+                <div class="rx-seq rx-seq-time" dir="ltr">${C.escape(C.formatTime(x.scheduled_start))}</div>
+                <div class="rx-patient">
+                  <div class="rx-name">${C.escape(name)}</div>
+                  <div class="rx-meta">
+                    ${x.ecg?'<span class="diag-test ecg">ECG</span>':''}
+                    ${x.echo?'<span class="diag-test echo">ECHO</span>':''}
+                  </div>
+                </div>
+                <div class="rx-status"><span class="rx-pill st-${x.status==='completed'?'completed':x.status==='cancelled'?'cancelled':'booked'}">${
+                  x.status==='completed'?txt('Done','تم'):x.status==='cancelled'?txt('Cancelled','ملغي'):txt('Booked','محجوز')}</span></div>
+                <div class="rx-actions">
+                  ${x.status==='booked'?`
+                    <button type="button" class="rx-btn rx-btn-quiet" data-diag-id="${x.id}" data-diag-status="cancelled">${txt('Cancel','إلغاء')}</button>
+                    <button type="button" class="rx-btn rx-btn-checkin" data-diag-id="${x.id}" data-diag-status="completed">✓ ${txt('Done','تم')}</button>`:''}
+                </div>
+              </article>`;
+          }).join('')}
+        </section>`;
+    }
+
+    function render(){
+      const rows=lastRows;
+      const count=b=>rows.filter(a=>BUCKET[a.status]===b).length;
+
+      document.getElementById('rxSummary').innerHTML=`
+        <div class="rx-stat"><span>${txt('Total','الإجمالي')}</span><strong>${rows.length}</strong></div>
+        <div class="rx-stat s-expected"><span>${txt('Expected','لم يصل بعد')}</span><strong>${count('expected')}</strong></div>
+        <div class="rx-stat s-arrived"><span>${txt('Arrived','وصل')}</span><strong>${count('arrived')}</strong></div>
+        <div class="rx-stat s-inclinic"><span>${txt('With doctor','عند الطبيب')}</span><strong>${count('inclinic')}</strong></div>
+        <div class="rx-stat s-done"><span>${txt('Done','تم الكشف')}</span><strong>${count('done')}</strong></div>
+      `;
+
+      document.getElementById('rxTabs').innerHTML=TABS.map(([key,label])=>`
+        <button type="button" class="rx-tab ${filter===key?'active':''}" data-rx-filter="${key}">
+          ${label}<b>${key==='all'?rows.length:count(key)}</b>
+        </button>`).join('');
+
+      document.querySelectorAll('[data-rx-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.rxFilter;render();});
+
+      const shown=rows.filter(a=>filter==='all'||BUCKET[a.status]===filter);
+      const area=document.getElementById('receptionArea');
+
+      if(!shown.length){
+        area.innerHTML=`
+          <div class="empty-state rx-empty">
+            ${rows.length
+              ?txt('No patients in this list.','لا يوجد مرضى في هذه القائمة.')
+              :txt('No appointments for this day.','لا توجد مواعيد في هذا اليوم.')}
+          </div>${filter==='all'?diagHtml():''}`;
+      }else{
+        const groups=new Map();
+        shown.forEach(a=>{
+          const h=hourKey(a.scheduled_start);
+          if(!groups.has(h)) groups.set(h,[]);
+          groups.get(h).push(a);
+        });
+
+        area.innerHTML=[...groups.entries()].map(([h,list])=>`
+          <section class="rx-hour">
+            <header class="rx-hour-head">
+              <strong dir="ltr">${hourLabel(h)}</strong>
+              <span>${list.length} ${txt(list.length===1?'patient':'patients','مريض')}</span>
+            </header>
+            ${list.map((a,i)=>rowHtml(a,i+1)).join('')}
+          </section>`).join('')+(filter==='all'?diagHtml():'');
+      }
+
+      area.querySelectorAll('[data-action]').forEach(button=>{
+        button.onclick=()=>{
+          if(button.dataset.action==='noshow'&&!confirm(txt('Mark this patient as no-show?','تسجيل المريض كـ لم يحضر؟'))) return;
+          action(button.dataset.id,button.dataset.action);
+        };
+      });
+
+      area.querySelectorAll('[data-reschedule]').forEach(button=>{
+        button.onclick=()=>reschedule(button.dataset.reschedule,button.dataset.doctor);
+      });
+
+      area.querySelectorAll('[data-diag-status]').forEach(button=>{
+        button.onclick=async()=>{
+          const done=button.dataset.diagStatus==='completed';
+          if(!confirm(done
+            ?txt('Mark this ECG / ECHO as done?','تأكيد إتمام الفحص؟')
+            :txt('Cancel this ECG / ECHO booking?','تأكيد إلغاء الحجز؟'))) return;
+          const {error}=await C.sb.from('diagnostic_bookings').update({status:button.dataset.diagStatus}).eq('id',button.dataset.diagId);
+          if(error) return C.toast(error.message,'error');
+          refresh();
+        };
+      });
+    }
+
+    async function refresh(){
+      const date=document.getElementById('receptionDate').value||C.cairoDate();
+      const doctor=document.getElementById('receptionDoctor').value||null;
+
+      document.getElementById('rxDateLong').textContent=C.formatFullDate
+        ?C.formatFullDate(date,true)
+        :C.formatDate(date);
+
+      document.getElementById('receptionArea').innerHTML=`
+        <div class="centered calendar-loading"><div class="loader"></div></div>`;
 
       const start=`${date}T00:00:00+03:00`;
       const end=`${date}T23:59:59+03:00`;
@@ -3710,125 +3865,42 @@
         q=q.eq('doctor_id',doctor);
       }
 
-      const {data:appts,error}=await q;
+      const [{data:appts,error},diag]=await Promise.all([
+        q,
+        C.sb.from('diagnostic_bookings')
+          .select('id,scheduled_start,ecg,echo,status,patients(arabic_name,english_name)')
+          .gte('scheduled_start',start)
+          .lte('scheduled_start',end)
+          .order('scheduled_start')
+      ]);
 
       if(error){
-        return C.toast(
-          error.message,
-          'error'
-        );
+        document.getElementById('receptionArea').innerHTML='';
+        return C.toast(error.message,'error');
       }
 
-      const pm=await attachPatientNames(
-        appts||[]
-      );
-
-      const area=
-        document.getElementById(
-          'receptionArea'
-        );
-
-      area.innerHTML=(appts||[]).length
-        ? `<div class="stack-list">
-            ${(appts||[]).map(a=>{
-              const p=pm.get(a.patient_id)||{};
-              const acts=statusActions[a.status]||[];
-
-              return `
-                <article class="reception-card">
-                  <div class="reception-time">
-                    ${C.formatTime(a.scheduled_start)}
-                  </div>
-
-                  <div class="reception-main">
-                    <strong>
-                      ${C.escape(
-                        p.english_name||
-                        p.arabic_name||
-                        'Patient'
-                      )}
-                    </strong>
-
-                    <span>
-                      ${C.escape(
-                        p.medical_record_number||
-                        ''
-                      )}
-                      •
-                      ${C.escape(
-                        C.doctorName(a.doctor_id)
-                      )}
-                    </span>
-                  </div>
-
-                  <div>
-                    ${C.statusPill(a.status)}
-                  </div>
-
-                  <div class="reception-actions">
-                    ${acts.map(kind=>
-                      kind==='reschedule'
-                        ? `<button
-                             class="table-action"
-                             data-reschedule="${a.id}"
-                             data-doctor="${a.doctor_id}"
-                           >
-                             ${receptionActionLabel('reschedule')}
-                           </button>`
-                        : `<button
-                             class="table-action"
-                             data-action="${kind}"
-                             data-id="${a.id}"
-                           >
-                             ${receptionActionLabel(kind)}
-                           </button>`
-                    ).join('')}
-                  </div>
-                </article>
-              `;
-            }).join('')}
-          </div>`
-
-        : `<div class="empty-state">
-             ${C.lang==='ar'
-               ?'لا توجد مواعيد في هذا اليوم.'
-               :'No appointments for this day.'}
-           </div>`;
-
-      area
-        .querySelectorAll('[data-action]')
-        .forEach(button=>{
-          button.onclick=()=>action(
-            button.dataset.id,
-            button.dataset.action
-          );
-        });
-
-      area
-        .querySelectorAll('[data-reschedule]')
-        .forEach(button=>{
-          button.onclick=()=>reschedule(
-            button.dataset.reschedule,
-            button.dataset.doctor
-          );
-        });
+      lastRows=appts||[];
+      lastPatients=await attachPatientNames(lastRows);
+      lastDiag=doctor?[]:(diag?.data||[]);
+      render();
     }
 
-    document
-      .getElementById('refreshReception')
-      .onclick=refresh;
+    function shiftDay(n){
+      const input=document.getElementById('receptionDate');
+      input.value=addDays(input.value||C.cairoDate(),n);
+      refresh();
+    }
 
-    document
-      .getElementById('receptionDate')
-      .onchange=refresh;
-
-    document
-      .getElementById('receptionDoctor')
-      .onchange=refresh;
-
-    document
-      .getElementById('receptionBook')
-      .onclick=()=>C.route('appointments');
+    document.getElementById('refreshReception').onclick=refresh;
+    document.getElementById('receptionDate').onchange=refresh;
+    document.getElementById('receptionDoctor').onchange=refresh;
+    document.getElementById('rxPrevDay').onclick=()=>shiftDay(-1);
+    document.getElementById('rxNextDay').onclick=()=>shiftDay(1);
+    document.getElementById('rxToday').onclick=()=>{
+      document.getElementById('receptionDate').value=C.cairoDate();
+      refresh();
+    };
+    document.getElementById('receptionBook').onclick=()=>C.route('appointments');
 
     refresh();
   };
