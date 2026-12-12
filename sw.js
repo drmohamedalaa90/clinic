@@ -1,4 +1,4 @@
-const CACHE = 'operation-clinic-v97-sdk-fallback';
+const CACHE = 'operation-clinic-v98-ecg-echo';
 
 const STATIC = [
   './',
