@@ -4385,3 +4385,355 @@ html[dir="rtl"] .mini-calendar-days {
     grid-row: 4 !important;
   }
 }
+
+/* ============================================================
+   V100 — COMPACT GROUPED SIDEBAR
+   ============================================================ */
+
+.app-shell {
+  grid-template-columns: 236px minmax(0, 1fr);
+}
+
+.sidebar {
+  padding: 16px 12px 12px;
+  background: #0f1d30;
+}
+
+.sidebar-header {
+  padding: 2px 6px 14px;
+  gap: 10px;
+}
+
+.sidebar .mini-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.sidebar-clinic-name {
+  font-size: 14px;
+}
+
+.navigation {
+  display: block;
+  margin-top: 10px;
+  padding-inline-end: 2px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.16) transparent;
+}
+
+.navigation::-webkit-scrollbar { width: 5px; }
+.navigation::-webkit-scrollbar-track { background: transparent; }
+.navigation::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 9px; }
+
+.nav-group {
+  display: grid;
+  gap: 1px;
+  padding: 6px 0;
+}
+
+.nav-group + .nav-group {
+  border-top: 1px solid rgba(255,255,255,.06);
+}
+
+.nav-group-title {
+  padding: 6px 10px 4px;
+  color: rgba(255,255,255,.38);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+html[dir="rtl"] .nav-group-title {
+  letter-spacing: 0;
+  font-size: 11.5px;
+}
+
+.navigation .nav-item {
+  position: relative;
+  min-height: 36px;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  color: rgba(255,255,255,.70);
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.2;
+}
+
+.navigation .nav-item:hover {
+  background: rgba(255,255,255,.06);
+  color: #fff;
+}
+
+.navigation .nav-item.active {
+  background: rgba(45,212,191,.12);
+  color: #fff;
+  font-weight: 700;
+}
+
+.navigation .nav-item.active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #2dd4bf;
+}
+
+html[dir="rtl"] .navigation .nav-item.active::before {
+  border-radius: 3px 0 0 3px;
+}
+
+.navigation .nav-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  display: grid;
+  place-items: center;
+  color: rgba(255,255,255,.55);
+  font-size: 0;
+}
+
+.navigation .nav-item:hover .nav-icon,
+.navigation .nav-item.active .nav-icon {
+  color: #5eead4;
+}
+
+.navigation .nav-icon svg {
+  display: block;
+}
+
+.sidebar-footer {
+  padding-top: 8px;
+}
+
+.logout-button {
+  padding: 10px 10px 4px;
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .app-shell { grid-template-columns: 1fr; }
+}
+
+
+/* ============================================================
+   V100 — ECG / ECHO CALENDAR
+   ============================================================ */
+
+.diag-mode .v51-extra-btn,
+.diag-mode #resetAppointmentsTest {
+  display: none !important;
+}
+
+.legend-dot.done { background: #16a34a; }
+.legend-dot.cancelled { background: #94a3b8; }
+
+.diag-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.diag-summary > div {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(24,42,65,.035);
+}
+
+.diag-summary span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.diag-summary strong {
+  font-size: 24px;
+  color: var(--text);
+}
+
+.diag-day {
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+}
+
+.diag-day.is-today {
+  background: #f6fcfb;
+}
+
+.diag-day-header {
+  min-height: 52px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0 2px 10px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.diag-day-header > div:first-child {
+  display: grid;
+  gap: 3px;
+}
+
+.diag-day-header strong { font-size: 13px; }
+.diag-day-header > div:first-child span { color: var(--muted); font-size: 10px; }
+
+.diag-day-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.diag-add {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #f3c58a;
+  border-radius: 8px;
+  background: #fffaf2;
+  color: #c2410c;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.diag-add:hover {
+  background: #ffedd5;
+  border-color: #ea9a4b;
+}
+
+.diag-day-body {
+  display: grid;
+  gap: 7px;
+  margin-top: 9px;
+  align-content: start;
+  flex: 1;
+}
+
+.diag-empty {
+  padding: 14px 8px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: #a3adbb;
+  font-size: 10px;
+  text-align: center;
+}
+
+.diag-booking {
+  display: grid;
+  gap: 5px;
+  padding: 8px 9px;
+  border: 1px solid #bfdbfe;
+  border-inline-start: 3px solid #2563eb;
+  border-radius: 10px;
+  background: #f5f9ff;
+}
+
+.diag-booking.status-completed {
+  border-color: #bbf7d0;
+  border-inline-start-color: #16a34a;
+  background: #f3fdf6;
+}
+
+.diag-booking.status-cancelled {
+  border-color: #e2e8f0;
+  border-inline-start-color: #94a3b8;
+  background: #f8fafc;
+  opacity: .7;
+}
+
+.diag-booking.status-cancelled .diag-booking-name {
+  text-decoration: line-through;
+}
+
+.diag-booking-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.diag-booking-time {
+  font-size: 11px;
+  color: var(--text);
+}
+
+.diag-booking-status {
+  font-size: 8.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #1d4ed8;
+}
+
+.status-completed .diag-booking-status { color: #15803d; }
+.status-cancelled .diag-booking-status { color: #64748b; }
+
+.diag-booking-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.diag-booking-tests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.diag-test,
+.diag-linked {
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 850;
+  letter-spacing: .03em;
+}
+
+.diag-test.ecg { background: #fde8ea; color: #be123c; }
+.diag-test.echo { background: #e0f2fe; color: #0369a1; }
+.diag-linked { background: #f1f5f9; color: #475569; font-weight: 700; }
+
+.diag-booking-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.diag-action {
+  flex: 1;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.diag-action.done { color: #15803d; border-color: #bbf7d0; }
+.diag-action.done:hover { background: #f0fdf4; }
+.diag-action.cancel { color: #b91c1c; border-color: #fecaca; }
+.diag-action.cancel:hover { background: #fef2f2; }
+
+@media (max-width: 700px) {
+  .diag-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

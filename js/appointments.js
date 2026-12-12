@@ -2345,7 +2345,7 @@
             <span id="calendarDoctorHeading" style="color:#0f766e;font-weight:750;display:inline-block"></span>
           </h2>
 
-          <p class="muted">
+          <p id="calendarIntro" class="muted">
             ${C.lang==='ar'
               ?'يمكنك التنقل بين جميع الأسابيع السابقة والقادمة أو الذهاب مباشرةً إلى أي تاريخ. كل ساعة تستوعب 4 مرضى.'
               :'Browse any past or future week, or jump directly to a date. Each one-hour slot accepts up to 4 patients.'}
@@ -2478,7 +2478,7 @@
         </div>
       </section>
 
-      <section class="calendar-legend">
+      <section id="calendarLegend" class="calendar-legend">
         <span>
           <i class="legend-dot available"></i>
           ${C.lang==='ar'?'متاح':'Available'}
@@ -2519,6 +2519,141 @@
         'calendarDoctor'
       );
 
+    const introEl=document.getElementById('calendarIntro');
+    const legendEl=document.getElementById('calendarLegend');
+    const introDefault=introEl?.innerHTML||'';
+    const legendDefault=legendEl?.innerHTML||'';
+    const ar=C.lang==='ar';
+
+    // Switch page text/controls between doctor calendars and ECG / ECHO.
+    function applyDiagnosticsChrome(on){
+      document.getElementById('mainContent')?.classList.toggle('diag-mode',on);
+      if(introEl) introEl.innerHTML=on
+        ?(ar?'حجوزات رسم القلب والإيكو مستقلة عن مواعيد الأطباء. اضغط + على أي يوم لإضافة حجز.'
+            :'ECG and ECHO bookings run independently of the doctors’ clinics. Press + on any day to add one.')
+        :introDefault;
+      if(legendEl) legendEl.innerHTML=on
+        ?`<span><i class="legend-dot booked"></i>${ar?'محجوز':'Booked'}</span>
+          <span><i class="legend-dot done"></i>${ar?'تم':'Completed'}</span>
+          <span><i class="legend-dot cancelled"></i>${ar?'ملغي':'Cancelled'}</span>`
+        :legendDefault;
+    }
+
+    async function renderDiagnosticsCalendar(root){
+      root.innerHTML=`<div class="centered calendar-loading"><div class="loader"></div>
+        <p class="muted">${ar?'جاري تحميل حجوزات رسم القلب والإيكو...':'Loading ECG / ECHO bookings...'}</p></div>`;
+
+      const first=saturdayStart(anchor);
+      const days=Array.from({length:weekCount*7},(_,i)=>addDays(first,i));
+      const after=addDays(days[days.length-1],1);
+
+      const {data,error}=await C.sb
+        .from('diagnostic_bookings')
+        .select('id,scheduled_start,ecg,echo,status,notes,appointment_id,patients(arabic_name,english_name)')
+        .gte('scheduled_start',days[0]+'T00:00:00+02:00')
+        .lt('scheduled_start',after+'T00:00:00+02:00')
+        .order('scheduled_start');
+
+      if(doctorSelect?.value!=='diagnostics') return;
+      if(error){
+        root.innerHTML=`<div class="empty-state">${C.escape(error.message)}</div>`;
+        return;
+      }
+
+      const rows=data||[];
+      const dayKey=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+      const active=rows.filter(x=>x.status!=='cancelled');
+      const statusLabel={
+        booked:ar?'محجوز':'Booked',
+        completed:ar?'تم':'Completed',
+        cancelled:ar?'ملغي':'Cancelled'
+      };
+
+      const card=x=>{
+        const name=C.lang==='ar'
+          ?(x.patients?.arabic_name||x.patients?.english_name)
+          :(x.patients?.english_name||x.patients?.arabic_name);
+        return `
+          <div class="diag-booking status-${C.escape(x.status)}">
+            <div class="diag-booking-top">
+              <strong class="diag-booking-time" dir="ltr">${C.escape(C.formatTime(x.scheduled_start))}</strong>
+              <span class="diag-booking-status">${C.escape(statusLabel[x.status]||x.status)}</span>
+            </div>
+            <div class="diag-booking-name" title="${C.escape(name||'')}">${C.escape(name||'—')}</div>
+            <div class="diag-booking-tests">
+              ${x.ecg?'<span class="diag-test ecg">ECG</span>':''}
+              ${x.echo?'<span class="diag-test echo">ECHO</span>':''}
+              ${x.appointment_id?`<span class="diag-linked" title="${ar?'مرتبط بكشف':'Linked to a consultation'}">${ar?'مع كشف':'With visit'}</span>`:''}
+            </div>
+            ${canBook&&x.status==='booked'?`
+              <div class="diag-booking-actions">
+                <button type="button" class="diag-action done" data-diag-id="${x.id}" data-diag-status="completed">✓ ${ar?'تم':'Done'}</button>
+                <button type="button" class="diag-action cancel" data-diag-id="${x.id}" data-diag-status="cancelled">✕ ${ar?'إلغاء':'Cancel'}</button>
+              </div>`:''}
+          </div>`;
+      };
+
+      const dayCard=date=>{
+        const list=rows.filter(x=>dayKey(x.scheduled_start)===date);
+        const isToday=date===C.cairoDate();
+        return `
+          <article class="scheduler-day-card diag-day ${isToday?'is-today':''}">
+            <header class="diag-day-header">
+              <div>
+                <strong>${weekdayName(date)}</strong>
+                <span>${C.formatDate(date)}</span>
+              </div>
+              <div class="diag-day-side">
+                ${isToday?`<span class="today-chip">${ar?'اليوم':'Today'}</span>`:''}
+                ${canBook?`<button type="button" class="diag-add" data-diag-day="${date}" title="${ar?'حجز رسم قلب / إيكو':'Book ECG / ECHO'}">+</button>`:''}
+              </div>
+            </header>
+            <div class="diag-day-body">
+              ${list.length
+                ?list.map(card).join('')
+                :`<div class="diag-empty">${ar?'لا توجد حجوزات':'No bookings'}</div>`}
+            </div>
+          </article>`;
+      };
+
+      const weeks=[];
+      for(let w=0;w<weekCount;w++) weeks.push(days.slice(w*7,w*7+7));
+
+      root.innerHTML=`
+        <div class="diag-summary">
+          <div><span>${ar?'إجمالي الحجوزات':'Bookings'}</span><strong>${active.length}</strong></div>
+          <div><span>ECG</span><strong>${active.filter(x=>x.ecg).length}</strong></div>
+          <div><span>ECHO</span><strong>${active.filter(x=>x.echo).length}</strong></div>
+          <div><span>${ar?'تم':'Completed'}</span><strong>${rows.filter(x=>x.status==='completed').length}</strong></div>
+        </div>
+        ${weeks.map(week=>`
+          <section class="scheduler-week-section diag-week">
+            <div class="scheduler-week-heading">
+              <h3 dir="ltr">${C.formatDate(week[0])} – ${C.formatDate(week[6])}</h3>
+            </div>
+            <div class="scheduler-week-grid">${week.map(dayCard).join('')}</div>
+          </section>`).join('')}
+      `;
+
+      root.querySelectorAll('[data-diag-day]').forEach(b=>
+        b.onclick=()=>showBookingModal({doctorId:'diagnostics',date:b.dataset.diagDay,patientId})
+      );
+
+      root.querySelectorAll('[data-diag-status]').forEach(b=>
+        b.onclick=async()=>{
+          const done=b.dataset.diagStatus==='completed';
+          if(!confirm(done
+            ?(ar?'تأكيد إتمام الفحص؟':'Mark this ECG / ECHO as completed?')
+            :(ar?'تأكيد إلغاء الحجز؟':'Cancel this ECG / ECHO booking?'))) return;
+          const {error}=await C.sb.from('diagnostic_bookings')
+            .update({status:b.dataset.diagStatus})
+            .eq('id',b.dataset.diagId);
+          if(error) return C.toast(error.message,'error');
+          refresh();
+        }
+      );
+    }
+
     async function refresh(){
       const doctorId=doctorOnly
         ? C.user.id
@@ -2532,19 +2667,10 @@
           'twoWeekScheduler'
         );
 
+      applyDiagnosticsChrome(doctorId==='diagnostics');
+
       if(doctorId==='diagnostics'){
-        root.innerHTML='<div class="centered">Loading ECG / ECHO...</div>';
-        const base=new Date(anchor+'T12:00:00Z');base.setUTCDate(base.getUTCDate()-((base.getUTCDay()+1)%7));
-        const days=Array.from({length:weekCount*7},(_,i)=>{const d=new Date(base);d.setUTCDate(d.getUTCDate()+i);return d.toISOString().slice(0,10)});
-        const end=new Date(base);end.setUTCDate(end.getUTCDate()+days.length);
-        const {data,error}=await C.sb.from('diagnostic_bookings').select('id,scheduled_start,ecg,echo,status,notes,appointment_id,patients(arabic_name,english_name)').gte('scheduled_start',days[0]+'T00:00:00+02:00').lt('scheduled_start',end.toISOString().slice(0,10)+'T00:00:00+02:00').order('scheduled_start');
-        if(doctorSelect.value!=='diagnostics')return;
-        if(error){root.textContent=error.message;return;}
-        const key=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
-        root.innerHTML=days.map(day=>'<section class="content-card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>'+C.escape(C.formatDate(day))+'</strong>'+(canBook?'<button class="secondary-button" data-diag-day="'+day+'">+ ECG / ECHO</button>':'')+'</div>'+ (data||[]).filter(x=>key(x.scheduled_start)===day).map(x=>'<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px;border-bottom:1px solid #eee"><strong>'+C.escape(x.patients?.arabic_name||x.patients?.english_name||'—')+'</strong><span>'+C.escape(C.formatTime(x.scheduled_start))+'</span><span class="info-chip">'+(x.ecg?'ECG':'')+(x.ecg&&x.echo?' + ':'')+(x.echo?'ECHO':'')+'</span><span>'+C.escape(x.status)+'</span>'+(x.appointment_id?'<small>Linked consultation</small>':'')+(canBook&&x.status==='booked'?'<button class="table-action" data-diag-id="'+x.id+'" data-diag-status="completed">Complete</button><button class="table-action" data-diag-id="'+x.id+'" data-diag-status="cancelled">Cancel</button>':'')+'</div>').join('')+'</section>').join('');
-        root.querySelectorAll('[data-diag-day]').forEach(b=>b.onclick=()=>showBookingModal({doctorId:'diagnostics',date:b.dataset.diagDay,patientId}));
-        root.querySelectorAll('[data-diag-status]').forEach(b=>b.onclick=async()=>{if(!confirm('Mark booking '+b.dataset.diagStatus+'?'))return;const {error}=await C.sb.from('diagnostic_bookings').update({status:b.dataset.diagStatus}).eq('id',b.dataset.diagId);if(error)return C.toast(error.message,'error');refresh();});
-        return;
+        return renderDiagnosticsCalendar(root);
       }
       if(!doctorId){
         root.innerHTML=`
