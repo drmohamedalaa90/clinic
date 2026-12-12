@@ -209,6 +209,7 @@
     await C.loadDoctors(true);
 
     const doctorId = prefill.doctorId || '';
+    const diagnosticOnly=doctorId==='diagnostics';
     const date = prefill.date || C.cairoDate();
     const slotStart = prefill.slotStart || '';
     const slotEnd = prefill.slotEnd || '';
@@ -249,6 +250,7 @@
                   required
                 >
                   <option value="">—</option>
+                  ${diagnosticOnly?'<option value="diagnostics" selected>ECG / ECHO</option>':''}
                   ${C.doctors.map(d=>`
                     <option
                       value="${d.id}"
@@ -307,6 +309,7 @@
               </label>
             </div>
 
+            <div style="padding:12px;background:#edf8f6;border-radius:10px;margin-top:12px"><strong>ECG / ECHO</strong><div style="display:flex;gap:20px;margin:8px 0"><label><input type="checkbox" id="bookECG"> ECG</label><label><input type="checkbox" id="bookECHO"> ECHO</label></div><label>${C.lang==='ar'?'وقت الفحوصات (اختياري)' : 'Investigation time (optional)' }<input id="diagnosticTime" type="time" class="control"></label></div>
             <div
               id="slotHint"
               class="small-note"
@@ -584,6 +587,9 @@
           });
 
         async function loadSlots(){
+          if(doctor.value==='diagnostics'){
+            slot.innerHTML='<option value="">Select time</option>'+Array.from({length:24},(_,i)=>{const hour=String(i).padStart(2,'0');return `<option value="${dateInput.value}T${hour}:00:00|${dateInput.value}T${hour}:59:00">${hour}:00</option>`}).join('');return;
+          }
           if(!doctor.value || !dateInput.value){
             slot.innerHTML='<option value="">—</option>';
             return;
@@ -753,6 +759,22 @@
             root.querySelector('#bookingNotes').value.trim()||null;
 
           let result;
+          const ecg=root.querySelector('#bookECG').checked,echo=root.querySelector('#bookECHO').checked;
+          const standalone=doctor.value==='diagnostics';
+          if(standalone&&!ecg&&!echo)return C.toast('Select ECG or ECHO','error');
+          const diagTime=root.querySelector('#diagnosticTime').value;
+          // Convert Cairo wall time using the existing Intl timezone offset.
+          function cairoISO(value){
+            const guess=new Date(value+'Z');
+            const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(guess);
+            const get=k=>parts.find(x=>x.type===k).value;
+            const local=Date.UTC(+get('year'),+get('month')-1,+get('day'),+get('hour'),+get('minute'),+get('second'));
+            return new Date(guess.getTime()-(local-guess.getTime())).toISOString();
+          }
+          async function bookWithDiagnostics(rpc,payload){
+            if(!ecg&&!echo&&!standalone)return C.sb.rpc(rpc,payload);
+            return C.sb.rpc('frontend_book_with_diagnostics',{p_payload:{...payload,p_doctor:standalone?null:payload.p_doctor,p_start:standalone?cairoISO(payload.p_start):payload.p_start,ecg,echo,diagnostic_start:diagTime?cairoISO(dateInput.value+'T'+diagTime+':00'):null}});
+          }
 
           if(patientMode==='existing'){
             const patientId=
@@ -767,7 +789,7 @@
               );
             }
 
-            result=await C.sb.rpc(
+            result=await bookWithDiagnostics(
               'frontend_book_appointment',
               {
                 p_patient:patientId,
@@ -818,7 +840,7 @@
                 ? currentYear-ageYears
                 : null;
 
-            result=await C.sb.rpc(
+            result=await bookWithDiagnostics(
               'frontend_create_patient_and_book',
               {
                 p_doctor:doctor.value,
@@ -2287,6 +2309,7 @@
                      ${C.escape(C.doctorName(d.id))}
                    </option>
                  `).join('')}
+                 <option value="diagnostics">ECG / ECHO</option>
                </select>`
             : `<div class="selected-doctor-chip">
                  ${C.escape(
@@ -2425,13 +2448,27 @@
         : doctorSelect.value;
 
       const heading=document.getElementById('calendarDoctorHeading');
-      if(heading) heading.textContent=doctorId?' / '+C.doctorName(doctorId):'';
+      if(heading) heading.textContent=doctorId?' / '+(doctorId==='diagnostics'?'ECG / ECHO':C.doctorName(doctorId)):'';
 
       const root=
         document.getElementById(
           'twoWeekScheduler'
         );
 
+      if(doctorId==='diagnostics'){
+        root.innerHTML='<div class="centered">Loading ECG / ECHO...</div>';
+        const base=new Date(anchor+'T12:00:00Z');base.setUTCDate(base.getUTCDate()-((base.getUTCDay()+1)%7));
+        const days=Array.from({length:weekCount*7},(_,i)=>{const d=new Date(base);d.setUTCDate(d.getUTCDate()+i);return d.toISOString().slice(0,10)});
+        const end=new Date(base);end.setUTCDate(end.getUTCDate()+days.length);
+        const {data,error}=await C.sb.from('diagnostic_bookings').select('id,scheduled_start,ecg,echo,status,notes,appointment_id,patients(arabic_name,english_name)').gte('scheduled_start',days[0]+'T00:00:00+02:00').lt('scheduled_start',end.toISOString().slice(0,10)+'T00:00:00+02:00').order('scheduled_start');
+        if(doctorSelect.value!=='diagnostics')return;
+        if(error){root.textContent=error.message;return;}
+        const key=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+        root.innerHTML=days.map(day=>'<section class="content-card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>'+C.escape(C.formatDate(day))+'</strong>'+(canBook?'<button class="secondary-button" data-diag-day="'+day+'">+ ECG / ECHO</button>':'')+'</div>'+ (data||[]).filter(x=>key(x.scheduled_start)===day).map(x=>'<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px;border-bottom:1px solid #eee"><strong>'+C.escape(x.patients?.arabic_name||x.patients?.english_name||'—')+'</strong><span>'+C.escape(C.formatTime(x.scheduled_start))+'</span><span class="info-chip">'+(x.ecg?'ECG':'')+(x.ecg&&x.echo?' + ':'')+(x.echo?'ECHO':'')+'</span><span>'+C.escape(x.status)+'</span>'+(x.appointment_id?'<small>Linked consultation</small>':'')+(canBook&&x.status==='booked'?'<button class="table-action" data-diag-id="'+x.id+'" data-diag-status="completed">Complete</button><button class="table-action" data-diag-id="'+x.id+'" data-diag-status="cancelled">Cancel</button>':'')+'</div>').join('')+'</section>').join('');
+        root.querySelectorAll('[data-diag-day]').forEach(b=>b.onclick=()=>showBookingModal({doctorId:'diagnostics',date:b.dataset.diagDay,patientId}));
+        root.querySelectorAll('[data-diag-status]').forEach(b=>b.onclick=async()=>{if(!confirm('Mark booking '+b.dataset.diagStatus+'?'))return;const {error}=await C.sb.from('diagnostic_bookings').update({status:b.dataset.diagStatus}).eq('id',b.dataset.diagId);if(error)return C.toast(error.message,'error');refresh();});
+        return;
+      }
       if(!doctorId){
         root.innerHTML=`
           <div class="empty-state">
