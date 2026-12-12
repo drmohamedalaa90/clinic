@@ -5352,3 +5352,12 @@ html[dir="rtl"] .diag-day {
 .news-arrow{top:30%}
 .news-side{max-height:430px}
 @media (max-width:1000px){.news-hero{min-height:380px}}
+
+
+/* V110: photos appear only once fully loaded (no half-drawn image) */
+.news-media{background:linear-gradient(110deg,#0f172a 30%,#1e293b 50%,#0f172a 70%);background-size:200% 100%;animation:newsShimmer 1.4s linear infinite}
+.news-media:has(img.ready){animation:none}
+.news-media img,.news-media .news-bg,.news-headline img{opacity:0;transition:opacity .35s ease}
+.news-media img.ready,.news-headline img.ready{opacity:1}
+.news-media .news-bg.ready{opacity:1}
+@keyframes newsShimmer{from{background-position:100% 0}to{background-position:-100% 0}}

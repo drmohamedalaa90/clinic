@@ -56,7 +56,73 @@
   // ---------- news data ----------
   let news = [];
   let loadedAt = 0;
-  const urlCache = new Map(); // path -> {url, until}
+  // path -> {url, until}. Kept in localStorage for ~24 h: the same link lets the
+  // browser reuse the photo it already downloaded instead of fetching it again.
+  const URL_KEY = 'clinic_news_urls_v1';
+  const urlCache = new Map(Object.entries((() => {
+    try { return JSON.parse(localStorage.getItem(URL_KEY) || '{}'); } catch { return {}; }
+  })()).filter(([, v]) => v && v.until > Date.now()));
+  const saveUrls = () => {
+    try { localStorage.setItem(URL_KEY, JSON.stringify(Object.fromEntries(urlCache))); } catch {}
+  };
+
+  // Shrink a photo in the browser before upload: max 1600 px, WebP (JPEG fallback).
+  async function shrinkImage(blob) {
+    if (!blob || blob.type === 'image/gif') return blob;
+    let bmp;
+    try { bmp = await createImageBitmap(blob); } catch { return blob; }
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && blob.size < 300 * 1024) { bmp.close?.(); return blob; }
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close?.();
+    const toBlob = (type, q) => new Promise(r => canvas.toBlob(r, type, q));
+    let out = await toBlob('image/webp', 0.82);
+    if (!out || out.type !== 'image/webp') out = await toBlob('image/jpeg', 0.85);
+    return out && out.size < blob.size ? out : blob;
+  }
+
+  async function uploadPhoto(blob) {
+    const small = await shrinkImage(blob);
+    const ext = small.type === 'image/webp' ? 'webp' : small.type === 'image/jpeg' ? 'jpg'
+      : small.type === 'image/png' ? 'png' : small.type === 'image/gif' ? 'gif' : 'jpg';
+    const path = `${crypto.randomUUID()}.${ext}`;
+    const up = await C.sb.storage.from(BUCKET).upload(path, small, {
+      contentType: small.type || 'image/jpeg', cacheControl: '31536000', upsert: false
+    });
+    if (up.error) throw up.error;
+    return path;
+  }
+
+  // One-time background clean-up (management only): shrink large photos uploaded before V110.
+  let optimizing = false;
+  async function optimizeOldPhotos() {
+    if (optimizing || !canManage() || sessionStorage.getItem('clinic_news_optimized')) return;
+    optimizing = true;
+    let changed = false;
+    try {
+      for (const n of news) {
+        if (!n.image_path || /\.webp$/i.test(n.image_path)) continue;
+        const url = imgUrl(n);
+        if (!url) continue;
+        const blob = await fetch(url).then(r => (r.ok ? r.blob() : null)).catch(() => null);
+        if (!blob || blob.size < 450 * 1024) continue;
+        const path = await uploadPhoto(blob);
+        const { error } = await C.sb.from('clinic_news').update({ image_path: path }).eq('id', n.id);
+        if (error) { await C.sb.storage.from(BUCKET).remove([path]); continue; }
+        await C.sb.storage.from(BUCKET).remove([n.image_path]);
+        changed = true;
+      }
+      sessionStorage.setItem('clinic_news_optimized', '1');
+    } catch (e) {
+      console.warn('News photo optimisation skipped', e);
+    } finally {
+      optimizing = false;
+    }
+    if (changed && newsEl?.isConnected) refreshNewsBlock(true);
+  }
 
   async function loadNews(force) {
     if (!force && Date.now() - loadedAt < 5 * 60000) return news;
@@ -72,11 +138,13 @@
 
     const need = news.map(n => n.image_path).filter(p => p && !(urlCache.get(p)?.until > Date.now()));
     if (need.length) {
-      const { data: signed } = await C.sb.storage.from(BUCKET).createSignedUrls(need, 3600);
+      const { data: signed } = await C.sb.storage.from(BUCKET).createSignedUrls(need, 26 * 3600);
       (signed || []).forEach(s => {
-        if (s.signedUrl) urlCache.set(s.path, { url: s.signedUrl, until: Date.now() + 50 * 60000 });
+        if (s.signedUrl) urlCache.set(s.path, { url: s.signedUrl, until: Date.now() + 24 * 3600 * 1000 });
       });
+      saveUrls();
     }
+    setTimeout(optimizeOldPhotos, 1500);
     return news;
   }
 
@@ -169,6 +237,7 @@
         </div>
       </aside>`;
 
+    markWhenLoaded(el);
     const hero = el.querySelector('.news-hero');
     hero.addEventListener('mouseenter', () => { hold = true; hero.classList.add('paused'); });
     hero.addEventListener('mouseleave', () => { hold = false; hero.classList.remove('paused'); });
@@ -179,6 +248,18 @@
     el.querySelectorAll('[data-news-open]').forEach(s => s.onclick = () => openReader(s.dataset.newsOpen));
     el.querySelector('[data-news-manage]')?.addEventListener('click', manageNews);
     return el;
+  }
+
+  function markWhenLoaded(root) {
+    root.querySelectorAll('img').forEach(img => {
+      img.decoding = 'async';
+      const done = () => {
+        img.classList.add('ready');
+        img.parentElement?.querySelector('.news-bg')?.classList.add('ready');
+      };
+      if (img.complete && img.naturalWidth) done();
+      else img.addEventListener('load', done, { once: true });
+    });
   }
 
   async function refreshNewsBlock(force) {
@@ -331,11 +412,7 @@
             const oldPath = image_path;
             if (root.querySelector('#newsRemoveImage')?.checked) image_path = null;
             if (file) {
-              const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-              const path = `${crypto.randomUUID()}.${ext}`;
-              const up = await C.sb.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
-              if (up.error) throw up.error;
-              image_path = path;
+              image_path = await uploadPhoto(file);
             }
             const row = {
               title: root.querySelector('#newsTitle').value.trim(),

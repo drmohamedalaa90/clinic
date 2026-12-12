@@ -1,4 +1,4 @@
-const CACHE = 'operation-clinic-v109-news-layout';
+const CACHE = 'operation-clinic-v110-fast-news-photos';
 
 const STATIC = [
   './',
