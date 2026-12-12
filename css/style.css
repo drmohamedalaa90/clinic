@@ -5452,3 +5452,14 @@ html[dir=rtl] .v119-group.has-same{box-shadow:inset -4px 0 0 #10b981}
 @media (max-width:700px){.v119-newpt{grid-template-columns:1fr}}
 .v119-added{display:grid;gap:4px;font-size:13px;color:#065f46}
 .v119-back-btn{border-color:#fed7aa;color:#9a3412;background:#fff7ed}
+
+/* ===== V120 bookings under each patient ===== */
+.pt-visits{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 2px;padding-inline-start:58px}
+.pt-visits-label{font-size:12px;font-weight:800;color:#64748b}
+.pt-visit{font-size:12px;border-radius:999px;padding:3px 10px;background:#eff6ff;color:#1e3a8a;border:1px solid #dbeafe;white-space:nowrap}
+.pt-visit em{font-style:normal;font-weight:700}
+.pt-visit.s-d{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+.pt-visit.s-w{background:#fffbeb;color:#92400e;border-color:#fde68a}
+.pt-visit.s-x{background:#f8fafc;color:#94a3b8;border-color:#e2e8f0}
+.pt-visit.more{background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+@media (max-width:900px){.pt-visits{padding-inline-start:0}}

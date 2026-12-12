@@ -435,10 +435,44 @@
   }
 
 
+  const V120_STATUS={
+    booked:['محجوز','Booked','b'],confirmed:['مؤكد','Confirmed','b'],arrived:['وصل','Arrived','w'],
+    waiting:['في الانتظار','Waiting','w'],with_doctor:['مع الطبيب','With doctor','w'],completed:['تم الكشف','Seen','d'],
+    cancelled:['ملغي','Cancelled','x'],no_show:['لم يحضر','No show','x'],rescheduled:['تم التأجيل','Rescheduled','x']
+  };
+  function visitsHtml(list){
+    const C=Clinic,ar=C.lang==='ar';
+    if(!list.length)return '<div class="pt-visits"><span class="pt-visits-label">'+(ar?'لا توجد حجوزات':'No bookings yet')+'</span></div>';
+    const shown=list.slice(0,6);
+    const chips=shown.map(a=>{
+      const st=V120_STATUS[a.status]||[a.status,a.status,'b'];
+      const doc=(C.doctors||[]).find(d=>d.id===a.doctor_id);
+      const dn=doc?(C.localizedPersonName?C.localizedPersonName(doc):doc.display_name):'';
+      const day=new Date(a.scheduled_start).toLocaleDateString(ar?'ar-EG':'en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Cairo'});
+      const type=a.appointment_type==='follow_up'?(ar?'متابعة':'Follow-up'):(ar?'كشف':'New');
+      return '<span class="pt-visit s-'+st[2]+'"><b>'+C.escape(day)+'</b> • '+C.escape(type)+(dn?' • '+C.escape(dn):'')+' • <em>'+(ar?st[0]:st[1])+'</em></span>';
+    }).join('');
+    const more=list.length>shown.length?'<span class="pt-visit more">+'+(list.length-shown.length)+'</span>':'';
+    return '<div class="pt-visits"><span class="pt-visits-label">'+(ar?'الحجوزات':'Bookings')+' ('+list.length+')</span>'+chips+more+'</div>';
+  }
+
   async function renderList(search=''){
     const C=Clinic;
     const rows=await fetchPatients(search);
     const area=document.getElementById('patientTableArea');
+    // V120: each patient's bookings, shown under the patient
+    const visitsBy={};
+    if(rows.length){
+      try{
+        await C.loadDoctors().catch(()=>{});
+        const {data:ap}=await C.sb.from('appointments')
+          .select('id,patient_id,doctor_id,scheduled_start,status,appointment_type')
+          .in('patient_id',rows.map(p=>p.id))
+          .order('scheduled_start',{ascending:false})
+          .limit(1000);
+        (ap||[]).forEach(a=>{(visitsBy[a.patient_id]=visitsBy[a.patient_id]||[]).push(a);});
+      }catch(e){console.warn('patient bookings',e);}
+    }
 
     if(!rows.length){
       area.innerHTML=`
@@ -486,6 +520,7 @@
                   <button class="pt-btn pt-btn-quiet" data-edit-patient="${p.id}" title="${ar?'تعديل':'Edit'}">✎</button>
                   <button class="pt-btn pt-btn-danger" data-delete-patient="${p.id}" title="${ar?'حذف':'Delete'}">🗑</button>`:''}
               </div>
+              ${visitsHtml(visitsBy[p.id]||[])}
             </article>`;
         }).join('')}
       </div>

@@ -1,4 +1,4 @@
-const CACHE = 'operation-clinic-v119-merge-backdated';
+const CACHE = 'operation-clinic-v120-patient-bookings';
 
 const STATIC = [
   './',

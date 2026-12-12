@@ -433,3 +433,15 @@ grant execute on function public.frontend_add_backdated_visit(uuid, uuid, date, 
 alter table public.appointments drop constraint appointments_booking_source_check;
 alter table public.appointments add constraint appointments_booking_source_check
   check (booking_source = any (array['staff'::text, 'public'::text, 'extra_case'::text, 'backdated'::text]));
+
+-- V120: fix name matching (ة→ه, ى→ي were swapped), ignore tashkeel and doubled letters.
+create or replace function private.norm_name(p text)
+returns text language sql immutable set search_path to '' as $$
+  select nullif(
+    regexp_replace(
+      translate(
+        regexp_replace(lower(coalesce(p, '')), '[\s\.\-_ـً-ْٰ]+', '', 'g'),
+        'أإآٱةى', 'ااااهي'),
+      '(.)\1+', '\1', 'g'),
+    '');
+$$;
