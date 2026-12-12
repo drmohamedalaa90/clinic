@@ -5189,3 +5189,19 @@ html[dir="rtl"] .diag-day {
 .hour-capacity-head{flex-wrap:wrap;row-gap:6px}
 .hour-capacity-head strong{white-space:nowrap;font-size:12.5px}
 .hour-capacity-head > div{min-width:0}
+
+
+/* ===== V106 attendance: clinic internet + big secretary buttons ===== */
+.v106-net-note{padding:10px 14px;border-radius:12px;font-weight:700;font-size:14px}
+.v106-net-note.ok{background:rgba(16,185,129,.18);color:#a7f3d0}
+.v106-net-note.bad{background:rgba(244,63,94,.2);color:#fecdd3}
+.attendance-clock-card .v106-big-btn{min-height:58px;font-size:18px;font-weight:800;padding:0 34px;border-radius:14px}
+.attendance-clock-card #staffCheckIn.v106-big-btn{background:#10b981;color:#fff;border-color:#10b981}
+.attendance-clock-card #staffCheckOut.v106-big-btn{background:#f59e0b;color:#fff;border-color:#f59e0b}
+.attendance-clock-card .v106-big-btn:disabled{background:rgba(255,255,255,.15)!important;border-color:transparent!important;color:rgba(255,255,255,.5)!important;cursor:not-allowed}
+.v106-net-panel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15)}
+.v106-net-panel > div:first-child{display:flex;flex-direction:column;gap:4px}
+.v106-net-panel small{color:rgba(255,255,255,.7);font-size:12px}
+.v106-net-actions{display:flex;gap:8px;align-items:center}
+.v106-net-panel .secondary-button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff}
+.v106-net-panel .danger-outline{background:transparent;color:#fecdd3;border-color:rgba(254,205,211,.4)}

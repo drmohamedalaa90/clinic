@@ -117,7 +117,7 @@
           todayResult.data
         );
 
-      const schedules=scheduleResult.data||[];
+      const schedules=(scheduleResult.data||[]).filter(x=>x.is_active!==false&&(!x.effective_until||x.effective_until>=today));
       const history=historyResult.data||[];
 
       if(scheduleResult.error){
