@@ -1,4 +1,4 @@
-const CACHE = 'operation-clinic-v111-header';
+const CACHE = 'operation-clinic-v112-mobile';
 
 const STATIC = [
   './',
@@ -83,8 +83,15 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // Pages and version file always ask the server (no stale copy from the phone's cache).
+  const fresh =
+    request.mode === 'navigate' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('/version.json');
+
   event.respondWith(
-    fetch(request)
+    fetch(request, fresh ? { cache: 'no-cache' } : undefined)
       .then(response => {
         if (
           !response ||
