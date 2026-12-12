@@ -2243,6 +2243,7 @@
                     :'Appointments'
                 )
             }
+            <span id="calendarDoctorHeading" style="color:#0f766e;font-weight:750;display:inline-block"></span>
           </h2>
 
           <p class="muted">
@@ -2422,6 +2423,9 @@
       const doctorId=doctorOnly
         ? C.user.id
         : doctorSelect.value;
+
+      const heading=document.getElementById('calendarDoctorHeading');
+      if(heading) heading.textContent=doctorId?' / '+C.doctorName(doctorId):'';
 
       const root=
         document.getElementById(
