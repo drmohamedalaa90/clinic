@@ -296,6 +296,11 @@ const Clinic = window.Clinic = {
   },
 
   localizedPersonName(person={}) {
+    if (this.lang === 'ar') {
+      const arName = person.display_name_ar || this.arNames?.get?.(person.id);
+      if (arName) return arName;
+    }
+
     const username =
       String(
         person.username || ''
@@ -367,7 +372,16 @@ const Clinic = window.Clinic = {
     return raw || 'User';
   },
 
+  async loadArabicNames(force=false) {
+    if (this.arNames && !force) return this.arNames;
+    const { data, error } = await sb.rpc('frontend_user_arabic_names');
+    this.arNames = new Map((error ? [] : (data || [])).map(x => [x.id, x.display_name_ar]));
+    return this.arNames;
+  },
+
   async loadDoctors(force=false) {
+    await this.loadArabicNames(force).catch(() => {});
+
     if (this.doctors.length && !force) {
       return this.doctors;
     }

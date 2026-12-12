@@ -37,6 +37,8 @@
     'default': svg('<circle cx="12" cy="12" r="8"/>')
   };
 
+  window.ClinicIcons = ICONS;
+
   const GROUPS = [
     { key: 'main',   en: '',               ar: '',              pages: ['dashboard', 'today-clinic'] },
     { key: 'book',   en: 'Bookings',       ar: 'الحجوزات',      pages: ['appointments', 'doctor-appointments', 'reception', 'queue'] },

@@ -287,7 +287,7 @@
 
             <div>
               <span class="eyebrow">
-                PATIENT REGISTRY
+                ${C.lang === 'ar' ? 'سجل المرضى' : 'PATIENT REGISTRY'}
               </span>
 
               <h2>
@@ -310,14 +310,14 @@
           </section>
 
 
-          <section class="v34-grid">
+          <section class="v34-grid v107-prev">
 
             <article class="content-card">
 
               <div class="section-head">
                 <div>
                   <span class="eyebrow">
-                    ONE BY ONE
+                    <span class="v107-step">1</span> ${C.lang === 'ar' ? 'مريض واحد' : 'ONE BY ONE'}
                   </span>
 
                   <h3>
@@ -451,7 +451,7 @@
               <div class="section-head">
                 <div>
                   <span class="eyebrow">
-                    EXCEL
+                    <span class="v107-step">2</span> ${C.lang === 'ar' ? 'ملف Excel' : 'EXCEL'}
                   </span>
 
                   <h3>

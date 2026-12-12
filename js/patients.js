@@ -451,90 +451,43 @@
       return;
     }
 
+    const ar=C.lang==='ar';
+    const nameOf=p=>ar?(p.arabic_name||p.english_name):(p.english_name||p.arabic_name);
+    const otherOf=p=>{const a=nameOf(p),b=ar?p.english_name:p.arabic_name;return b&&b!==a?b:'';};
     area.innerHTML=`
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>MRN</th>
-              <th>${C.lang==='ar'?'الاسم':'Name'}</th>
-              <th>${C.lang==='ar'?'سنة الميلاد':'Year of birth'}</th>
-              <th>${C.lang==='ar'?'العمر':'Age'}</th>
-              <th>${C.lang==='ar'?'الموبايل':'Mobile'}</th>
-              <th></th>
-            </tr>
-          </thead>
-
-          <tbody>
-            ${rows.map(p=>{
-              const birthYear=C.birthYearFromPatient(p);
-
-              return `
-                <tr>
-                  <td>
-                    <strong>${C.escape(p.medical_record_number)}</strong>
-                  </td>
-
-                  <td>
-                    ${C.escape(p.english_name||p.arabic_name||'—')}
-                    <div class="subline">
-                      ${C.escape(p.arabic_name||'')}
-                    </div>
-                  </td>
-
-                  <td>${birthYear||'—'}</td>
-
-                  <td>
-                    ${C.ageFromBirthYear(
-                      birthYear,
-                      p.date_of_birth
-                    )}
-                  </td>
-
-                  <td>${C.escape(p.mobile||'—')}</td>
-
-                  <td>
-                    <button
-                      class="table-action"
-                      data-open-patient="${p.id}"
-                    >
-                      ${C.lang==='ar'?'فتح':'Open'}
-                    </button>
-
-                    ${C.isReception()
-                      ? `<button
-                           class="table-action success-outline"
-                           data-book-patient="${p.id}"
-                         >
-                           + ${C.lang==='ar'?'حجز':'Book'}
-                         </button>`
-                      : ''
-                    }
-
-                    ${C.hasRole('owner')
-                      ? `
-                        <button
-                          class="table-action"
-                          data-edit-patient="${p.id}"
-                        >
-                          ${C.lang==='ar'?'تعديل':'Edit'}
-                        </button>
-
-                        <button
-                          class="table-action danger-outline"
-                          data-delete-patient="${p.id}"
-                        >
-                          ${C.lang==='ar'?'حذف':'Delete'}
-                        </button>
-                      `
-                      : ''
-                    }
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
+      <div class="pt-count">${ar
+        ?`${rows.length} مريض${rows.length>=100?' — يظهر أحدث 100، استخدم البحث للوصول لأي مريض':''}`
+        :`${rows.length} patients${rows.length>=100?' — showing the latest 100, search to find anyone':''}`}</div>
+      <div class="pt-list">
+        ${rows.map(p=>{
+          const birthYear=C.birthYearFromPatient(p);
+          const age=C.ageFromBirthYear(birthYear,p.date_of_birth);
+          const name=nameOf(p)||'—';
+          const other=otherOf(p);
+          const initial=String(name).trim().charAt(0)||'•';
+          return `
+            <article class="pt-row">
+              <button type="button" class="pt-open" data-open-patient="${p.id}">
+                <span class="pt-avatar">${C.escape(initial)}</span>
+                <span class="pt-main">
+                  <strong class="pt-name" dir="auto">${C.escape(name)}</strong>
+                  ${other?`<small class="pt-other" dir="auto">${C.escape(other)}</small>`:''}
+                </span>
+              </button>
+              <span class="pt-mrn" dir="ltr">${C.escape(p.medical_record_number||'—')}</span>
+              <span class="pt-age">${age&&age!=='—'?`<b>${C.escape(age)}</b><small>${ar?'سنة':'yrs'}${birthYear?` • ${birthYear}`:''}</small>`:'<small>—</small>'}</span>
+              ${p.mobile
+                ?`<a class="pt-phone" dir="ltr" href="tel:${C.escape(p.mobile)}">☎ ${C.escape(p.mobile)}</a>`
+                :'<span class="pt-phone muted">—</span>'}
+              <div class="pt-actions">
+                <button class="pt-btn pt-btn-open" data-open-patient="${p.id}">${ar?'فتح الملف':'Open file'}</button>
+                ${C.isReception()?`<button class="pt-btn pt-btn-book" data-book-patient="${p.id}">+ ${ar?'حجز':'Book'}</button>`:''}
+                ${C.hasRole('owner')?`
+                  <button class="pt-btn pt-btn-quiet" data-edit-patient="${p.id}" title="${ar?'تعديل':'Edit'}">✎</button>
+                  <button class="pt-btn pt-btn-danger" data-delete-patient="${p.id}" title="${ar?'حذف':'Delete'}">🗑</button>`:''}
+              </div>
+            </article>`;
+        }).join('')}
       </div>
     `;
 
@@ -677,6 +630,12 @@
     ).catch(e=>C.toast(e.message,'error'));
 
     document.getElementById('patientSearchBtn').onclick=search;
+    if(!C.isDoctor()){
+      let liveTimer=null;
+      document.getElementById('patientSearch').addEventListener('input',()=>{
+        clearTimeout(liveTimer);liveTimer=setTimeout(search,300);
+      });
+    }
 
     document
       .getElementById('patientSearch')
