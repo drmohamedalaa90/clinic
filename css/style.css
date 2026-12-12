@@ -5398,3 +5398,6 @@ html,body{overscroll-behavior-y:none}
 @keyframes v112spin{to{transform:rotate(360deg)}}
 .v112-update{position:fixed;z-index:210;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));border:0;border-radius:999px;background:#0f766e;color:#fff;font-weight:800;font-size:14px;padding:12px 18px;box-shadow:0 10px 30px rgba(15,23,42,.25);cursor:pointer;white-space:nowrap}
 @media (max-width:900px){.topbar{padding-top:max(10px, env(safe-area-inset-top))}}
+
+/* V113: side margins on every phone page; no sideways drift */
+@media (max-width:900px){.main-area{overflow-x:clip}.main-content{padding-left:14px;padding-right:14px}}

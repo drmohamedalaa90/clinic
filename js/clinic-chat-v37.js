@@ -681,7 +681,7 @@
         max-width: 100vw !important;
       }
 
-      #mainContent {
+      #mainContent:has(.v36-thread-page, .v37-team-thread) {
         padding-left: 0 !important;
         padding-right: 0 !important;
       }
