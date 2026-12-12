@@ -800,17 +800,7 @@ const Clinic = window.Clinic = {
     const savedRoute=this.loadRouteState();
     const freshLogin=!savedRoute;
 
-    const initialRoute=savedRoute||{
-      page:
-        this.isDoctor() && !this.hasRole('owner')
-          ? 'today-clinic'
-          : (
-              this.hasRole('secretary') && !this.isManagement()
-                ? 'appointments'
-                : 'dashboard'
-            ),
-      params:{}
-    };
+    const initialRoute=savedRoute||{page:'dashboard',params:{}}; // V118: everyone starts on the home page
 
     await this.route(
       initialRoute.page,
