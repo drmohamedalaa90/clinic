@@ -5406,3 +5406,8 @@ html,body{overscroll-behavior-y:none}
 .brand-mark{font-size:19px;letter-spacing:.02em}
 .mini-logo{font-size:11px;letter-spacing:.02em}
 .sidebar .mini-logo{font-size:9.5px;letter-spacing:0}
+
+/* V116: owner sets a new password */
+.v116-pass{margin-top:18px;padding-top:16px;border-top:1px dashed #cbd5e1}
+.v116-pass-head{display:grid;gap:4px}
+.v116-pass-head small{color:#64748b;font-weight:400}
