@@ -5136,3 +5136,56 @@ html[dir="rtl"] .diag-day {
 .fx-pay-total{display:flex;justify-content:space-between;align-items:center;background:var(--primary-soft);border-radius:12px;padding:12px 14px}
 .fx-pay-total strong{font-size:20px;color:var(--primary);direction:ltr}
 @media (max-width:1100px){.fx-totals{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-total.main{grid-column:1/-1}}
+
+
+/* ===== V105 bookings page: doctor tabs, clean toolbar, one Book button per hour ===== */
+.cal-head{align-items:flex-start}
+.cal-doctor-heading{color:var(--primary);font-weight:750;display:inline-block}
+.cal-head-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cal-head-actions .primary-button{min-height:46px;padding:0 22px;font-size:15px;border-radius:12px}
+.cal-head-actions .v51-extra-btn{min-height:46px;border-radius:12px;font-size:14px}
+.cal-head-actions .cal-reset{min-height:38px;font-size:12px;opacity:.85}
+.cal-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #e5eaf0;border-radius:16px;padding:10px 12px;margin-bottom:12px}
+.cal-hidden-select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden}
+.cal-doctor-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.cal-doctor-tab{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1.5px solid #e2e8f0;background:#f8fafc;color:#334155;font:inherit;font-weight:700;font-size:15px;cursor:pointer;transition:.15s}
+.cal-doctor-tab:hover{border-color:#94a3b8;background:#fff}
+.cal-tab-icon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#e2e8f0;font-size:13px}
+.cal-doctor-tab.active{color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(15,23,42,.15)}
+.cal-doctor-tab.active .cal-tab-icon{background:rgba(255,255,255,.22);color:#fff}
+.cal-doctor-tab.doc-0.active{background:#2563eb}.cal-doctor-tab.doc-1.active{background:#16a34a}
+.cal-doctor-tab.doc-2.active{background:#9333ea}.cal-doctor-tab.doc-3.active{background:#ea580c}
+.cal-doctor-tab.diag.active{background:#e11d48}
+.cal-nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.cal-nav-group{display:inline-flex;align-items:center;background:#f1f4f8;border-radius:12px;padding:4px;gap:4px}
+.cal-nav-btn{min-width:40px;height:38px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:18px;font-weight:700;color:#334155;cursor:pointer}
+.cal-nav-btn:hover{background:#fff}
+.cal-nav-today{font-size:14px;padding:0 14px;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+.cal-bar .calendar-jump-control{position:relative;display:block}
+.cal-bar .calendar-jump-button{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:0;padding:0 14px;font-weight:600}
+.cal-bar .calendar-weeks-control{display:inline-flex;align-items:center;gap:8px;margin:0}
+.cal-bar .calendar-weeks-control span{font-size:13px;color:#64748b;font-weight:600}
+.cal-bar .calendar-weeks-control select{min-height:44px;width:auto;min-width:110px}
+
+/* hour cards */
+.hour-capacity-card{border-radius:14px}
+.hour-capacity-head{padding:10px 12px}
+.hour-capacity-head strong{font-size:13px;direction:ltr;unicode-bidi:plaintext}
+.hour-capacity-head small{font-size:11px}
+.capacity-pill{font-size:11px;padding:4px 9px}
+.hour-patient-seat{padding:9px 10px}
+.hour-patient-seat.occupied .seat-copy strong{font-size:13px}
+.hour-patient-seat.hour-book-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;color:#047857;cursor:pointer;transition:.15s}
+.hour-book-plus{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;background:#10b981;color:#fff;font-size:20px;font-weight:700;line-height:1}
+.hour-book-copy{display:flex;flex-direction:column;gap:1px;min-width:0}
+.hour-book-copy b{font-size:14px;font-weight:800}
+.hour-book-copy i{font-style:normal;font-size:11px;color:#64748b}
+.hour-patient-seat.hour-book-btn:not(:disabled):hover{background:#ecfdf5}
+.hour-patient-seat.hour-book-btn:not(:disabled):hover .hour-book-plus{background:#059669;transform:scale(1.06)}
+.hour-patient-seat.hour-book-btn:disabled,.hour-patient-seat.hour-book-btn.v31-slot-closed{color:#94a3b8;cursor:default}
+.hour-patient-seat.hour-book-btn:disabled .hour-book-plus,.hour-patient-seat.hour-book-btn.v31-slot-closed .hour-book-plus{background:#cbd5e1}
+.hour-book-btn .v31-slot-closed-label{margin-inline-start:auto;font-size:11px;color:#94a3b8;font-weight:700}
+.hour-empty-past{background:#fff;padding:10px 12px;font-size:12px;color:#94a3b8}
+.hour-capacity-head{flex-wrap:wrap;row-gap:6px}
+.hour-capacity-head strong{white-space:nowrap;font-size:12.5px}
+.hour-capacity-head > div{min-width:0}

@@ -1274,28 +1274,11 @@
               </small>
             </div>
 
-            <span class="capacity-pill ${
-              remaining===0 ? 'full' : 'open'
-            }">
-              ${remaining===0
-                ? (
-                    C.lang==='ar'
-                      ?'ممتلئ'
-                      :'Full'
-                  )
-                : `${remaining} ${
-                    C.lang==='ar'
-                      ?'متبقي'
-                      :'left'
-                  }`
-              }
-            </span>
+            ${remaining===0?`<span class="capacity-pill full">${C.lang==='ar'?'ممتلئ':'Full'}</span>`:''}
           </div>
 
           <div class="hour-patient-list">
-            ${Array.from({length:4},(_,index)=>{
-              const appointment=hourPatients[index];
-
+            ${hourPatients.map((appointment,index)=>{
               if(appointment){
                 const patient=data.patients.get(
                   appointment.patient_id
@@ -1332,46 +1315,23 @@
                 `;
               }
 
-              return `
-                <button
-                  class="hour-patient-seat empty"
-                  ${canBook && !isPast && remaining>0
-                    ? `data-book-slot="1"
-                       data-date="${date}"
-                       data-start="${slot.slot_start}"
-                       data-end="${slot.slot_end}"`
-                    : 'disabled'
-                  }
-                >
-                  <span class="seat-number">
-                    ${index+1}
-                  </span>
-
-                  <span class="seat-copy">
-                    <strong>
-                      ${isPast
-                        ? (
-                            C.lang==='ar'
-                              ?'انتهى'
-                              :'Past'
-                          )
-                        : (
-                            C.lang==='ar'
-                              ?'متاح'
-                              :'Available'
-                          )
-                      }
-                    </strong>
-
-                    <small>
-                      ${C.lang==='ar'
-                        ?'حجز مريض'
-                        :'Book patient'}
-                    </small>
-                  </span>
-                </button>
-              `;
+              return '';
             }).join('')}
+            ${remaining>0 && !isPast
+              ? `<button
+                   type="button"
+                   class="hour-patient-seat empty hour-book-btn"
+                   ${canBook
+                     ? `data-book-slot="1" data-date="${date}" data-start="${slot.slot_start}" data-end="${slot.slot_end}"`
+                     : 'disabled'}
+                 >
+                   <span class="hour-book-plus">+</span>
+                   <span class="hour-book-copy">
+                     <b>${C.lang==='ar'?'احجز':'Book'}</b>
+                     <i>${remaining} ${C.lang==='ar'?(remaining===1?'مكان متاح':'أماكن متاحة'):(remaining===1?'place left':'places left')}</i>
+                   </span>
+                 </button>`
+              : (!booked ? `<div class="hour-empty-past">${C.lang==='ar'?'لا حجوزات':'No bookings'}</div>` : '')}
           </div>
         </div>
       `;
@@ -2312,169 +2272,73 @@
         );
 
     document.getElementById('mainContent').innerHTML=`
-      <section class="page-toolbar appointment-first-toolbar">
+      <section class="page-toolbar appointment-first-toolbar cal-head">
         <div>
           <span class="eyebrow">
             ${doctorOnly
-              ? (
-                  C.lang==='ar'
-                    ?'مواعيدي'
-                    :'MY APPOINTMENTS'
-                )
-              : (
-                  C.lang==='ar'
-                    ?'الحجز'
-                    :'BOOKING'
-                )
-            }
+              ? (C.lang==='ar'?'مواعيدي':'MY APPOINTMENTS')
+              : (C.lang==='ar'?'الحجز':'BOOKING')}
           </span>
-
           <h2>
             ${doctorOnly
-              ? (
-                  C.lang==='ar'
-                    ?'مواعيدي'
-                    :'My appointments'
-                )
-              : (
-                  C.lang==='ar'
-                    ?'المواعيد'
-                    :'Appointments'
-                )
-            }
-            <span id="calendarDoctorHeading" style="color:#0f766e;font-weight:750;display:inline-block"></span>
+              ? (C.lang==='ar'?'مواعيدي':'My appointments')
+              : (C.lang==='ar'?'المواعيد':'Appointments')}
+            <span id="calendarDoctorHeading" class="cal-doctor-heading"></span>
           </h2>
-
           <p id="calendarIntro" class="muted">
             ${C.lang==='ar'
-              ?'يمكنك التنقل بين جميع الأسابيع السابقة والقادمة أو الذهاب مباشرةً إلى أي تاريخ. كل ساعة تستوعب 4 مرضى.'
-              :'Browse any past or future week, or jump directly to a date. Each one-hour slot accepts up to 4 patients.'}
+              ?'اختر الطبيب، ثم اضغط «احجز» في الساعة المناسبة. كل ساعة تستوعب 4 مرضى.'
+              :'Pick a doctor, then press “Book” on any hour. Each hour takes up to 4 patients.'}
           </p>
         </div>
+        <div class="cal-head-actions">
+          ${canBook
+            ? `<button id="newBooking" class="primary-button compact">+ ${C.lang==='ar'?'حجز جديد':'New booking'}</button>`
+            : ''}
+          ${C.hasRole('owner') && !doctorOnly
+            ? `<button id="resetAppointmentsTest" class="danger-button compact cal-reset">${C.lang==='ar'?'إعادة ضبط المواعيد':'Reset appointments'}</button>`
+            : ''}
+        </div>
+      </section>
 
-        <div class="toolbar-actions appointment-calendar-controls">
+      <section class="cal-bar">
+        ${!doctorOnly
+          ? `<div class="cal-doctor-tabs" role="tablist">
+               ${C.doctors.map((d,i)=>`
+                 <button type="button" class="cal-doctor-tab doc-${i%4}" data-cal-doctor="${d.id}">
+                   <span class="cal-tab-icon">🩺</span>${C.escape(C.doctorName(d.id))}
+                 </button>`).join('')}
+               <button type="button" class="cal-doctor-tab diag" data-cal-doctor="diagnostics">
+                 <span class="cal-tab-icon">♥</span>ECG / ECHO
+               </button>
+             </div>
+             <select id="calendarDoctor" class="control cal-hidden-select" aria-hidden="true" tabindex="-1">
+               ${C.doctors.map(d=>`<option value="${d.id}">${C.escape(C.doctorName(d.id))}</option>`).join('')}
+               <option value="diagnostics">ECG / ECHO</option>
+             </select>`
+          : `<div class="selected-doctor-chip">${C.escape(C.doctorName(C.user.id))}</div>`}
 
-          <label class="calendar-weeks-control">
-            <span>
-              ${C.lang==='ar'
-                ?'عدد الأسابيع في الصفحة'
-                :'Weeks per page'}
-            </span>
-
-            <select
-              id="calendarWeekCount"
-              class="control"
-            >
-              ${[1,2,3,4].map(n=>`
-                <option
-                  value="${n}"
-                  ${n===initialWeekCount?'selected':''}
-                >
-                  ${n}
-                </option>
-              `).join('')}
-            </select>
-          </label>
-
-          ${!doctorOnly
-            ? `<select
-                 id="calendarDoctor"
-                 class="control"
-               >
-                 ${C.doctors.map(d=>`
-                   <option value="${d.id}">
-                     ${C.escape(C.doctorName(d.id))}
-                   </option>
-                 `).join('')}
-                 <option value="diagnostics">ECG / ECHO</option>
-               </select>`
-            : `<div class="selected-doctor-chip">
-                 ${C.escape(
-                   C.doctorName(C.user.id)
-                 )}
-               </div>`
-          }
-
-          <button
-            id="calendarPrevious"
-            class="secondary-button calendar-nav-button"
-            type="button"
-            title="${C.lang==='ar'?'الأسبوع السابق':'Previous week'}"
-          >
-            ${C.lang==='ar'?'← السابق':'← Previous'}
-          </button>
-
-          <button
-            id="calendarToday"
-            class="secondary-button calendar-nav-button"
-            type="button"
-          >
-            ${C.lang==='ar'
-              ?'الأسبوع الحالي'
-              :'Current week'}
-          </button>
-
-          <button
-            id="calendarNext"
-            class="secondary-button calendar-nav-button"
-            type="button"
-            title="${C.lang==='ar'?'الأسبوع التالي':'Next week'}"
-          >
-            ${C.lang==='ar'?'التالي →':'Next →'}
-          </button>
-
-          <div class="calendar-jump-control">
-            <span>
-              ${C.lang==='ar'?'اذهب إلى':'Jump to'}
-            </span>
-
-            <button
-              id="calendarJumpButton"
-              type="button"
-              class="control calendar-jump-button"
-              aria-haspopup="dialog"
-              aria-expanded="false"
-            >
-              <span id="calendarJumpButtonText">
-                ${C.formatDate(C.cairoDate())}
-              </span>
-
-              <span aria-hidden="true">
-                📅
-              </span>
-            </button>
-
-            <div
-              id="calendarJumpPopover"
-              class="clinic-mini-calendar hidden"
-              role="dialog"
-              aria-label="${C.lang==='ar'?'اختيار التاريخ':'Choose date'}"
-            ></div>
+        <div class="cal-nav">
+          <div class="cal-nav-group">
+            <button id="calendarPrevious" class="cal-nav-btn" type="button" title="${C.lang==='ar'?'الأسبوع السابق':'Previous week'}">${C.lang==='ar'?'›':'‹'}</button>
+            <button id="calendarToday" class="cal-nav-btn cal-nav-today" type="button">${C.lang==='ar'?'هذا الأسبوع':'This week'}</button>
+            <button id="calendarNext" class="cal-nav-btn" type="button" title="${C.lang==='ar'?'الأسبوع التالي':'Next week'}">${C.lang==='ar'?'‹':'›'}</button>
           </div>
 
-          ${canBook
-            ? `<button
-                 id="newBooking"
-                 class="primary-button compact"
-               >
-                 + ${C.lang==='ar'
-                   ?'حجز جديد'
-                   :'New booking'}
-               </button>`
-            : ''
-          }
+          <div class="calendar-jump-control">
+            <button id="calendarJumpButton" type="button" class="control calendar-jump-button" aria-haspopup="dialog" aria-expanded="false">
+              <span aria-hidden="true">📅</span>
+              <span id="calendarJumpButtonText">${C.formatDate(C.cairoDate())}</span>
+            </button>
+            <div id="calendarJumpPopover" class="clinic-mini-calendar hidden" role="dialog" aria-label="${C.lang==='ar'?'اختيار التاريخ':'Choose date'}"></div>
+          </div>
 
-          ${C.hasRole('owner') && !doctorOnly
-            ? `<button
-                 id="resetAppointmentsTest"
-                 class="danger-button compact"
-               >
-                 ${C.lang==='ar'
-                   ?'إعادة ضبط المواعيد'
-                   :'Reset appointments'}
-               </button>`
-            : ''
-          }
+          <label class="calendar-weeks-control">
+            <span>${C.lang==='ar'?'عرض':'Show'}</span>
+            <select id="calendarWeekCount" class="control">
+              ${[1,2,3,4].map(n=>`<option value="${n}" ${n===initialWeekCount?'selected':''}>${n} ${C.lang==='ar'?(n===1?'أسبوع':'أسابيع'):(n===1?'week':'weeks')}</option>`).join('')}
+            </select>
+          </label>
         </div>
       </section>
 
@@ -2771,6 +2635,16 @@
         defaultDoctor;
 
       doctorSelect.onchange=refresh;
+
+      const syncDoctorTabs=()=>document.querySelectorAll('[data-cal-doctor]').forEach(t=>
+        t.classList.toggle('active',t.dataset.calDoctor===doctorSelect.value));
+      document.querySelectorAll('[data-cal-doctor]').forEach(t=>t.onclick=()=>{
+        if(doctorSelect.value===t.dataset.calDoctor) return;
+        doctorSelect.value=t.dataset.calDoctor;
+        doctorSelect.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+      doctorSelect.addEventListener('change',syncDoctorTabs);
+      syncDoctorTabs();
     }
 
     document

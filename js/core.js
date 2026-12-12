@@ -192,7 +192,7 @@ const Clinic = window.Clinic = {
   formatTime(value) {
     if (!value) return '—';
     const d = new Date(value);
-    return new Intl.DateTimeFormat(this.lang === 'ar' ? 'ar-EG' : 'en-GB', {
+    return new Intl.DateTimeFormat(this.lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', {
       timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit'
     }).format(d);
   },
