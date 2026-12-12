@@ -5330,3 +5330,11 @@ html[dir="rtl"] .diag-day {
 .v107-prev .v34-upload{min-height:170px;border-radius:16px;transition:background .15s,border-color .15s}
 .v107-prev .v34-upload:hover{background:#eff6ff;border-color:#93c5fd}
 .news-form textarea{font-family:inherit;font-size:15px;line-height:1.7}
+
+
+/* V108: news photos keep their own shape (no cropping) */
+.news-image-preview{height:auto;min-height:160px;display:flex;align-items:center;justify-content:center;padding:6px}
+.news-image-preview img{width:100%;height:auto;max-height:60vh;object-fit:contain;display:block;border-radius:10px}
+.news-reader img{height:auto;max-height:70vh;object-fit:contain;background:#f1f5f9}
+.news-bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(22px) brightness(.55);transform:scale(1.1)}
+.news-slide img{position:relative;object-fit:contain}

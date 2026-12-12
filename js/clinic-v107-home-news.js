@@ -140,7 +140,7 @@
         ${list.map((n, k) => `
           <article class="news-slide ${k === index ? 'active' : ''}" data-news-open="${n.id}">
             ${imgUrl(n)
-              ? `<img src="${C.escape(imgUrl(n))}" alt="">`
+              ? `<div class="news-bg" style="background-image:url(&quot;${C.escape(imgUrl(n))}&quot;)"></div><img src="${C.escape(imgUrl(n))}" alt="">`
               : `<div class="news-noimg">📰</div>`}
             <div class="news-caption">
               <span class="news-tag">${txt('CLINIC NEWS', 'أخبار العيادة')}</span>
