@@ -5338,3 +5338,17 @@ html[dir="rtl"] .diag-day {
 .news-reader img{height:auto;max-height:70vh;object-fit:contain;background:#f1f5f9}
 .news-bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(22px) brightness(.55);transform:scale(1.1)}
 .news-slide img{position:relative;object-fit:contain}
+
+
+/* V109: news photo on top, text in its own band below (no overlap) */
+.news-hero{min-height:430px}
+.news-slide{display:flex;flex-direction:column}
+.news-media{position:relative;flex:1;min-height:0;overflow:hidden;background:#0b1220}
+.news-media img{position:relative;width:100%;height:100%;object-fit:contain;display:block}
+.news-media .news-noimg{height:100%}
+.news-caption{position:static;inset:auto;flex:none;padding:16px 22px 24px;background:#0f172a;gap:6px}
+.news-caption h3{font-size:22px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.news-caption p{font-size:14px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.news-arrow{top:30%}
+.news-side{max-height:430px}
+@media (max-width:1000px){.news-hero{min-height:380px}}

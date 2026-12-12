@@ -139,13 +139,13 @@
       <div class="news-hero" tabindex="0">
         ${list.map((n, k) => `
           <article class="news-slide ${k === index ? 'active' : ''}" data-news-open="${n.id}">
-            ${imgUrl(n)
+            <div class="news-media">${imgUrl(n)
               ? `<div class="news-bg" style="background-image:url(&quot;${C.escape(imgUrl(n))}&quot;)"></div><img src="${C.escape(imgUrl(n))}" alt="">`
-              : `<div class="news-noimg">📰</div>`}
+              : `<div class="news-noimg">📰</div>`}</div>
             <div class="news-caption">
               <span class="news-tag">${txt('CLINIC NEWS', 'أخبار العيادة')}</span>
               <h3 dir="auto">${C.escape(n.title)}</h3>
-              ${n.body ? `<p dir="auto">${C.escape(n.body.slice(0, 160))}${n.body.length > 160 ? '…' : ''}</p>` : ''}
+              ${n.body ? `<p dir="auto">${C.escape(n.body.replace(/\s+/g, ' ').slice(0, 140))}${n.body.length > 140 ? '…' : ''}</p>` : ''}
               <small>${shortDate(n.created_at)} • ${txt('Click to read', 'اضغط للقراءة')}</small>
             </div>
           </article>`).join('')}
