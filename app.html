@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
+  <script>(function(){try{if(!localStorage.getItem('clinic_lang_default_v111')){localStorage.setItem('clinic_language','ar');localStorage.setItem('clinic_lang_default_v111','1');}}catch(e){}})();</script>
   <script>
   (function(){
     try{
@@ -17,7 +18,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Operation Clinic</title>
-  <link rel="stylesheet" href="css/style.css?v=110" />
+  <link rel="stylesheet" href="css/style.css?v=111" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#112238" />
 </head>
@@ -49,7 +50,7 @@
   </div>
   <div id="sidebarOverlay" class="sidebar-overlay"></div>
   <aside id="notificationDrawer" class="drawer">
-    <div class="drawer-header"><div><span class="eyebrow">LIVE</span><h3 id="notificationTitle">Notifications</h3></div><button id="closeNotifications" class="icon-button">✕</button></div>
+    <div class="drawer-header"><div><span class="eyebrow">LIVE</span><h3 id="notificationTitle">Notifications</h3></div><button id="notificationMarkAllButton" type="button" class="v111-markall">✓ Mark all as read</button><button id="closeNotifications" class="icon-button">✕</button></div>
     <div id="notificationList" class="drawer-body"></div>
   </aside>
   <div id="drawerOverlay" class="drawer-overlay"></div>
@@ -64,7 +65,7 @@
   </script>
   <script src="js/supabase-client.js"></script>
 
-  <script src="js/core.js?v=107"></script>
+  <script src="js/core.js?v=111"></script>
   <script src="js/dashboard.js"></script>
   <script src="js/schedules.js?v=102"></script>
   <script src="js/patients.js?v=107"></script>
@@ -119,6 +120,7 @@
   <script src="js/clinic-v106-attendance-network.js?v=106"></script>
   <script src="js/clinic-v107-home-news.js?v=110"></script>
   <script src="js/clinic-v100-sidebar.js?v=107"></script>
+  <script src="js/clinic-v111-header.js?v=111"></script>
 <!-- V60: visual Logistics gallery with admin edit/add/remove -->
 </body>
 </html>

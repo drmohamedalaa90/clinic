@@ -5361,3 +5361,29 @@ html[dir="rtl"] .diag-day {
 .news-media img.ready,.news-headline img.ready{opacity:1}
 .news-media .news-bg.ready{opacity:1}
 @keyframes newsShimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+
+
+/* ===== V111 header: quick icons, language switch, mark all read ===== */
+.v111-quick{display:flex;align-items:center;gap:6px}
+.v111-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--border);background:#fff;color:#334155;display:grid;place-items:center;cursor:pointer;padding:0;flex:none;transition:background .15s,color .15s}
+.v111-btn svg{width:19px;height:19px}
+.v111-btn:hover{background:#f1f5f9}
+.v111-btn.active{background:#0f172a;color:#fff;border-color:#0f172a}
+.v111-lang{display:none;height:38px;min-width:42px;padding:0 10px;border-radius:11px;border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;font-weight:800;font-size:14px;cursor:pointer;flex:none}
+.v111-markall{margin-inline-start:auto;margin-inline-end:10px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-weight:800;font-size:13px;border-radius:10px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+.v111-markall:disabled{opacity:.45;cursor:default}
+#notificationDrawer .drawer-header{display:flex;align-items:center;gap:8px}
+@media (max-width:1100px){.top-language{display:none !important}.v111-lang{display:inline-block}}
+@media (max-width:900px){
+  .topbar{flex-wrap:wrap;gap:8px;padding:10px 12px;min-height:0}
+  .topbar-start{gap:10px;min-width:0;flex:1}
+  .topbar-start .page-title{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .menu-button{width:38px;height:38px;flex:none}
+  .topbar-actions{gap:6px}
+  .profile-avatar{width:38px;height:38px;font-size:14px}
+  .notification-button{width:38px;height:38px}
+  .v111-quick{order:10;width:100%;flex-basis:100%;overflow-x:auto;scrollbar-width:none;padding-top:8px;border-top:1px solid var(--border);gap:8px}
+  .v111-quick::-webkit-scrollbar{display:none}
+  .topbar-actions{display:contents}
+  .topbar-actions > :not(.v111-quick){order:2}
+}

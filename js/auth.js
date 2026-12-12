@@ -39,6 +39,7 @@ const translations = {
   }
 };
 
+(function(){try{if(!localStorage.getItem('clinic_lang_default_v111')){localStorage.setItem('clinic_language','ar');localStorage.setItem('clinic_lang_default_v111','1');}}catch(e){}})();
 let currentLanguage = localStorage.getItem("clinic_language") || "ar";
 
 function setLanguage(lang) {
