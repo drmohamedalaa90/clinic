@@ -215,8 +215,12 @@
     const idx=weeks.findIndex(w=>w.start===target);
     if(idx<0) return false;
 
+    // V121: only real week blocks inside the page may be hidden — never the app frame,
+    // the page header/toolbar or a popup (a button reading "9–10 ديسمبر" once hid the whole app on Fridays).
+    const main=doc.getElementById('mainContent');
+    const safe=w=>main && main!==w.el && main.contains(w.el) && !w.el.querySelector('.page-toolbar,.cal-head,.cal-head-actions,#v119BackBtn');
     weeks.forEach((w,i)=>{
-      if(i<idx){
+      if(i<idx && safe(w)){
         w.el.style.display='none';
         w.el.dataset.v59FridayHidden='1';
       }else if(w.el.dataset.v59FridayHidden==='1'){

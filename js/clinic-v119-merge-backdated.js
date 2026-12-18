@@ -290,7 +290,8 @@
     b.id = 'v119BackBtn';
     b.type = 'button';
     b.className = 'secondary-button compact v119-back-btn';
-    b.textContent = '↺ ' + tx('Back-dated case (9–10 Dec)', 'حالة بأثر رجعي (9–10 ديسمبر)');
+    b.textContent = '↺ ' + tx('Back-dated case', 'حالة بأثر رجعي');
+    b.title = tx('Only Wednesday 9 and Thursday 10 December', 'فقط الأربعاء 9 والخميس 10 ديسمبر');
     b.addEventListener('click', openBackdated);
     bar.prepend(b);
   }
