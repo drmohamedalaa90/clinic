@@ -5490,3 +5490,20 @@ html[dir=rtl] .v119-group.has-same{box-shadow:inset -4px 0 0 #10b981}
 .diag-action.edit{border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3}
 .fx-range{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px}
 .finance-period-input-wrap{display:flex;flex-wrap:wrap;gap:10px}
+
+/* ===== V124 finance drill-down ===== */
+.fx-click{cursor:pointer;transition:transform .12s,box-shadow .12s}
+.fx-click:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(15,23,42,.10)}
+.fx-total.fx-click::after,.fx-case.fx-click::after{content:"\203A";position:absolute;inset-inline-end:10px;top:8px;opacity:.35;font-size:18px}
+.fx-total,.fx-case{position:relative}
+.v122-ipay .fx-click{text-decoration:underline dotted;padding:2px 0}
+.fx-pay-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 2px 12px;border-bottom:1px solid #e5e7eb;margin-bottom:8px;color:#475569}
+.fx-pay-head b{color:#0f172a}
+.fx-pay-group{display:flex;justify-content:space-between;gap:8px;margin:14px 0 6px;padding:8px 10px;border-radius:10px;background:#eef2ff;color:#3730a3;font-size:14px}
+.fx-pay-list{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.fx-pay-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #e5e7eb;border-radius:10px;background:#fff}
+.fx-pay-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fx-pay-main small{color:#64748b;font-size:12px}
+.fx-pay-amt{white-space:nowrap;font-size:15px}
+.fx-pay-unset{color:#b45309;font-weight:700}
+.fx-pay-edit{border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;border-radius:8px;width:32px;height:32px;cursor:pointer}

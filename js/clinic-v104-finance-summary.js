@@ -68,6 +68,7 @@
   // ---------- the summary block ----------
   async function overviewHtml(mode, date, periodTo) {
     const { from, to } = rangeFor(mode, date, periodTo);
+    lastRange = { from, to, mode, date, periodTo };
     await C.loadDoctors?.(true);
 
     const [{ data, error }, prices, ipay] = await Promise.all([
@@ -85,8 +86,8 @@
     const doctorIds = [...new Set([...(C.doctors || []).map(x => x.id), ...byDoctor.keys()])].filter(Boolean);
     const net = Number(d.income || 0) - Number(d.expenses || 0);
 
-    const caseCard = (cls, icon, title, cases, amount) => `
-      <article class="fx-case ${cls}">
+    const caseCard = (cls, icon, title, cases, amount, key) => `
+      <article class="fx-case ${cls} fx-click" data-fx-detail="${key}" data-fx-title="${C.escape(title)}">
         <div class="fx-case-head"><span class="fx-case-icon">${icon}</span><strong>${C.escape(title)}</strong></div>
         <div class="fx-case-nums">
           <div><span>${txt('Cases', 'عدد الحالات')}</span><b>${Number(cases || 0)}</b></div>
@@ -99,9 +100,9 @@
     return `
       <section class="fx-overview">
         <div class="fx-totals">
-          <div class="fx-total main"><span>${txt('Total income', 'إجمالي الدخل')}</span><strong>${C.formatMoney(d.income)}</strong></div>
-          <div class="fx-total"><span>${txt('Cash', 'نقدي')}</span><strong>${C.formatMoney(d.cash)}</strong></div>
-          <div class="fx-total"><span>InstaPay</span><strong>${C.formatMoney(d.instapay)}</strong>${(ipay?.data || []).length ? `<small class="v122-ipay">${(ipay.data || []).map(x => `<span>${x.account ? C.escape(C.doctorName(x.account)) : txt('Not set', 'غير محدد')}: <b>${C.formatMoney(x.amount)}</b></span>`).join('')}</small>` : ''}</div>
+          <div class="fx-total main fx-click" data-fx-detail="income" data-fx-title="${C.escape(txt('Total income', 'إجمالي الدخل'))}"><span>${txt('Total income', 'إجمالي الدخل')}</span><strong>${C.formatMoney(d.income)}</strong></div>
+          <div class="fx-total fx-click" data-fx-detail="cash" data-fx-title="${C.escape(txt('Cash payments', 'المدفوعات النقدية'))}"><span>${txt('Cash', 'نقدي')}</span><strong>${C.formatMoney(d.cash)}</strong></div>
+          <div class="fx-total fx-click" data-fx-detail="instapay" data-fx-title="${C.escape(txt('InstaPay payments', 'مدفوعات إنستاباي'))}"><span>InstaPay</span><strong>${C.formatMoney(d.instapay)}</strong>${(ipay?.data || []).length ? `<small class="v122-ipay">${(ipay.data || []).map(x => `<span class="fx-click" data-fx-detail="ipay:${x.account || 'none'}" data-fx-title="${C.escape('InstaPay • ' + (x.account ? C.doctorName(x.account) : txt('Not set', 'غير محدد')))}">${x.account ? C.escape(C.doctorName(x.account)) : txt('Not set', 'غير محدد')}: <b>${C.formatMoney(x.amount)}</b></span>`).join('')}</small>` : ''}</div>
           <div class="fx-total"><span>${txt('Expenses', 'المصروفات')}</span><strong>${C.formatMoney(d.expenses)}</strong></div>
           <div class="fx-total ${net < 0 ? 'neg' : 'pos'}"><span>${txt('Net', 'الصافي')}</span><strong>${C.formatMoney(net)}</strong></div>
         </div>
@@ -110,10 +111,10 @@
         <div class="fx-cases">
           ${doctorIds.map((id, i) => {
             const row = byDoctor.get(id) || {};
-            return caseCard(`doc doc-${i % 4}`, '🩺', txt(`${C.doctorName(id)} cases`, `حالات ${C.doctorName(id)}`), row.cases, row.amount);
+            return caseCard(`doc doc-${i % 4}`, '🩺', txt(`${C.doctorName(id)} cases`, `حالات ${C.doctorName(id)}`), row.cases, row.amount, `doctor:${id}`);
           }).join('')}
-          ${caseCard('ecg', '♥', 'ECG', d.ecg?.cases, d.ecg?.amount)}
-          ${caseCard('echo', '◎', 'ECHO', d.echo?.cases, d.echo?.amount)}
+          ${caseCard('ecg', '♥', 'ECG', d.ecg?.cases, d.ecg?.amount, 'ecg')}
+          ${caseCard('echo', '◎', 'ECHO', d.echo?.cases, d.echo?.amount, 'echo')}
         </div>
 
         ${C.isManagement() ? `
@@ -126,6 +127,114 @@
           </form>` : ''}
       </section>`;
   }
+
+
+  // ---------- V124: click a total to see the payments behind it ----------
+  let lastRange = null;
+
+  function payName(r) {
+    return (ar() ? r.arabic_name || r.english_name : r.english_name || r.arabic_name) || '—';
+  }
+
+  function payWhen(ts) {
+    return ts ? `${C.formatDate(ts)} • ${C.formatTime(ts)}` : '';
+  }
+
+  function methodLabel(m) {
+    return ({ cash: txt('Cash', 'نقدي'), instapay: 'InstaPay', card: txt('Card', 'بطاقة'), bank_transfer: txt('Bank transfer', 'تحويل بنكي') })[m] || (m || '—');
+  }
+
+  function rowsHtml(rows, pick) {
+    if (!rows.length) return `<div class="empty-state">${txt('No payments in this period.', 'لا توجد مدفوعات في هذه الفترة.')}</div>`;
+    const canEdit = C.isReception?.();
+    return `<div class="fx-pay-list">${rows.map(r => {
+      const amt = pick ? pick(r) : r.amount;
+      const what = r.kind === 'diag'
+        ? [Number(r.ecg_amount) > 0 ? 'ECG' : '', Number(r.echo_amount) > 0 ? 'ECHO' : ''].filter(Boolean).join(' + ') || 'ECG / ECHO'
+        : (r.doctor_id ? C.doctorName(r.doctor_id) : txt('Visit', 'كشف'));
+      const acct = r.method === 'instapay'
+        ? ` • ${r.instapay_account ? C.escape(C.doctorName(r.instapay_account)) : `<span class="fx-pay-unset">${txt('account not set', 'الحساب غير محدد')}</span>`}`
+        : '';
+      const edit = canEdit && r.ref_id
+        ? `<button type="button" class="fx-pay-edit" data-fx-edit="${r.kind}:${r.ref_id}" title="${txt('Edit', 'تعديل')}">✎</button>`
+        : '';
+      return `
+        <div class="fx-pay-row">
+          <div class="fx-pay-main">
+            <b dir="auto">${C.escape(payName(r))}</b>
+            <small>${C.escape(payWhen(r.ts))} • ${C.escape(what)} • ${methodLabel(r.method)}${acct}</small>
+          </div>
+          <strong class="fx-pay-amt">${C.formatMoney(amt)}</strong>
+          ${edit}
+        </div>`;
+    }).join('')}</div>`;
+  }
+
+  function sumOf(rows, pick) {
+    return rows.reduce((s, r) => s + Number(pick ? pick(r) : r.amount || 0), 0);
+  }
+
+  async function openPayments(key, title) {
+    if (!lastRange) return;
+    C.showModal({
+      title,
+      wide: true,
+      body: `<div class="centered calendar-loading"><div class="loader"></div></div>`,
+      onOpen: async root => {
+        const holder = root.querySelector('.calendar-loading')?.parentElement || root;
+        const { data, error } = await C.sb.rpc('frontend_finance_payments', { p_from: lastRange.from, p_to: lastRange.to });
+        if (error) { holder.innerHTML = `<div class="empty-state">${C.escape(error.message)}</div>`; return; }
+        const all = data || [];
+        let rows = all, pick = null, html = '';
+        const [kind, arg] = key.split(':');
+        if (kind === 'cash') rows = all.filter(r => r.method === 'cash');
+        if (kind === 'doctor') rows = all.filter(r => r.kind === 'visit' && r.doctor_id === arg);
+        if (kind === 'ecg') { rows = all.filter(r => Number(r.ecg_amount) > 0); pick = r => r.ecg_amount; }
+        if (kind === 'echo') { rows = all.filter(r => Number(r.echo_amount) > 0); pick = r => r.echo_amount; }
+        if (kind === 'instapay' || kind === 'ipay') {
+          rows = all.filter(r => r.method === 'instapay');
+          if (kind === 'ipay') rows = rows.filter(r => (r.instapay_account || 'none') === arg);
+          const groups = new Map();
+          rows.forEach(r => {
+            const k = r.instapay_account || 'none';
+            if (!groups.has(k)) groups.set(k, []);
+            groups.get(k).push(r);
+          });
+          html = [...groups.entries()]
+            .sort((a, b) => sumOf(b[1]) - sumOf(a[1]))
+            .map(([k, list]) => `
+              <h4 class="fx-pay-group">${k === 'none' ? txt('Account not set', 'الحساب غير محدد') : `${txt('InstaPay to', 'إنستاباي على حساب')} ${C.escape(C.doctorName(k))}`}
+                <span>${list.length} • ${C.formatMoney(sumOf(list))}</span></h4>
+              ${rowsHtml(list)}`).join('') || rowsHtml([]);
+        }
+        if (!html) html = rowsHtml(rows, pick);
+        holder.innerHTML = `
+          <div class="fx-pay-head">
+            <span>${C.escape(periodText(lastRange.mode, lastRange.date, lastRange.periodTo))}</span>
+            <b>${rows.length} ${txt('payments', 'دفعة')} • ${C.formatMoney(sumOf(rows, pick))}</b>
+          </div>
+          ${html}`;
+      }
+    });
+  }
+
+  document.addEventListener('click', e => {
+    const ed = e.target.closest?.('[data-fx-edit]');
+    if (ed) {
+      e.preventDefault();
+      e.stopPropagation();
+      const [kind, id] = ed.dataset.fxEdit.split(':');
+      C.closeModal();
+      if (kind === 'diag') window.ClinicV122?.openDiagEdit?.(id);
+      else window.ClinicV122?.openActions?.(id);
+      return;
+    }
+    const t = e.target.closest?.('[data-fx-detail]');
+    if (!t) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openPayments(t.dataset.fxDetail, t.dataset.fxTitle || txt('Payments', 'المدفوعات'));
+  }, true);
 
   function bindPrices(root) {
     const form = root.querySelector('#fxPrices');
