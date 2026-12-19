@@ -40,7 +40,8 @@
       new Set([
         'day',
         'month',
-        'all'
+        'all',
+        'range'
       ]);
 
 
@@ -86,6 +87,23 @@
     }
 
 
+    // V123: custom "from – to" period
+    let financePeriodTo=
+      params.periodTo
+      ||
+      localStorage.getItem('clinic_finance_period_to')
+      ||
+      financePeriodDate;
+
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(financePeriodTo)){
+      financePeriodTo=financePeriodDate;
+    }
+
+    if(financePeriodTo<financePeriodDate){
+      [financePeriodDate,financePeriodTo]=[financePeriodTo,financePeriodDate];
+    }
+
+
     function ymdParts(value){
       const [
         year,
@@ -119,6 +137,10 @@
 
 
     function financeRangeDates(){
+
+      if(financePeriodMode==='range'){
+        return {from:financePeriodDate,to:financePeriodTo};
+      }
 
       if(
         financePeriodMode==='all'
@@ -222,6 +244,10 @@
         return false;
       }
 
+      if(financePeriodMode==='range'){
+        return date>=financePeriodDate && date<=financePeriodTo;
+      }
+
       if(
         financePeriodMode==='month'
       ){
@@ -236,6 +262,13 @@
 
 
     function financePeriodLabel(){
+      if(financePeriodMode==='range'){
+        return (c.lang==='ar'?'من ':'From ')
+          + c.formatDate(`${financePeriodDate}T12:00:00`)
+          + (c.lang==='ar'?' إلى ':' to ')
+          + c.formatDate(`${financePeriodTo}T12:00:00`);
+      }
+
       if(
         financePeriodMode==='all'
       ){
@@ -652,6 +685,21 @@
               :'All time'}
           </button>
 
+
+          <button
+            type="button"
+            class="finance-period-button ${
+              financePeriodMode==='range'
+                ?'active'
+                :''
+            }"
+            data-finance-period="range"
+          >
+            ${c.lang==='ar'
+              ?'من — إلى'
+              :'From – to'}
+          </button>
+
         </div>
 
 
@@ -674,6 +722,22 @@
                     class="control"
                     value="${financePeriodDate}"
                   >
+                </label>
+              `
+              : ''
+          }
+
+
+          ${
+            financePeriodMode==='range'
+              ? `
+                <label>
+                  ${c.lang==='ar'?'من':'From'}
+                  <input id="financePeriodFromInput" type="date" class="control" value="${financePeriodDate}">
+                </label>
+                <label>
+                  ${c.lang==='ar'?'إلى':'To'}
+                  <input id="financePeriodToInput" type="date" class="control" value="${financePeriodTo}">
                 </label>
               `
               : ''
@@ -895,7 +959,8 @@
 
     function routeFinancePeriod(
       mode,
-      date=financePeriodDate
+      date=financePeriodDate,
+      to=financePeriodTo
     ){
       localStorage.setItem(
         'clinic_finance_period_mode',
@@ -907,6 +972,11 @@
         date
       );
 
+      localStorage.setItem(
+        'clinic_finance_period_to',
+        to
+      );
+
       c.route(
         'finance',
         {
@@ -914,7 +984,10 @@
             mode,
 
           periodDate:
-            date
+            date,
+
+          periodTo:
+            to
         }
       );
     }
@@ -964,6 +1037,16 @@
           );
         }
       );
+
+
+    const rangeFrom=document.getElementById('financePeriodFromInput');
+    const rangeTo=document.getElementById('financePeriodToInput');
+    const goRange=()=>{
+      if(!rangeFrom?.value || !rangeTo?.value) return;
+      routeFinancePeriod('range', rangeFrom.value, rangeTo.value);
+    };
+    rangeFrom?.addEventListener('change', goRange);
+    rangeTo?.addEventListener('change', goRange);
 
 
     document

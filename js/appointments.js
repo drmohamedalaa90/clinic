@@ -2454,6 +2454,10 @@
                 <button type="button" class="diag-action done" data-diag-id="${x.id}" data-diag-ecg="${x.ecg?1:0}" data-diag-echo="${x.echo?1:0}" data-diag-status="completed">✓ ${ar?'تم':'Done'}</button>
                 <button type="button" class="diag-action cancel" data-diag-id="${x.id}" data-diag-status="cancelled">✕ ${ar?'إلغاء':'Cancel'}</button>
               </div>`:''}
+            ${canBook&&x.status==='completed'?`
+              <div class="diag-booking-actions">
+                <button type="button" class="diag-action edit" data-v123-diag="${x.id}">✎ ${ar?'تعديل الدفع':'Edit payment'}</button>
+              </div>`:''}
           </div>`;
       };
 

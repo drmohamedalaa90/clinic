@@ -49,11 +49,11 @@
   }, true);
 
   // Required account + save it after the payment RPC succeeded.
-  const SKIP = new Set(['frontend_edit_paid_fee', 'frontend_set_income_instapay_account']);
+  const SKIP = new Set(['frontend_edit_paid_fee', 'frontend_set_income_instapay_account', 'frontend_edit_diagnostic_payment', 'frontend_set_diagnostic_instapay_account']);
 
   function paymentMethodOf(args) {
     if (!args || typeof args !== 'object') return null;
-    return args.p_payment_method || args.p_payload?.p_payment_method || null;
+    return args.p_payment_method || args.p_method || args.p_payload?.p_payment_method || null;
   }
 
   function apptIdOf(args, data) {
@@ -65,7 +65,10 @@
     if (!sb || sb.__v122) return;
     const orig = sb.rpc.bind(sb);
     sb.rpc = function (name, args, opts) {
-      if (SKIP.has(name) || paymentMethodOf(args) !== 'instapay' || Number(args?.p_fee ?? args?.p_amount ?? 1) <= 0) {
+      const total = name === 'frontend_complete_diagnostic'
+        ? Number(args?.p_ecg_amount || 0) + Number(args?.p_echo_amount || 0)
+        : Number(args?.p_fee ?? args?.p_amount ?? 1);
+      if (SKIP.has(name) || paymentMethodOf(args) !== 'instapay' || total <= 0) {
         return orig(name, args, opts);
       }
       const acct = chosenAccount && Date.now() - chosenAccount.at < 30 * 60000 ? chosenAccount.id : null;
@@ -77,7 +80,9 @@
       }
       return Promise.resolve(orig(name, args, opts)).then(async res => {
         if (!res?.error) {
-          const { error } = await orig('frontend_set_income_instapay_account', { p_appointment_id: apptIdOf(args, res.data), p_account: acct });
+          const { error } = name === 'frontend_complete_diagnostic'
+            ? await orig('frontend_set_diagnostic_instapay_account', { p_id: args.p_id, p_account: acct })
+            : await orig('frontend_set_income_instapay_account', { p_appointment_id: apptIdOf(args, res.data), p_account: acct });
           if (error) console.warn('V122 InstaPay account', error);
           chosenAccount = null;
         }
@@ -181,7 +186,65 @@
       }
     });
   }
-  window.ClinicV122 = { openActions };
+  // ECG / ECHO: edit amounts, method and InstaPay account after "Done"
+  async function openDiagEdit(id) {
+    const c = C();
+    await c.loadDoctors?.();
+    const { data: b, error } = await c.sb.from('diagnostic_bookings')
+      .select('id,ecg,echo,ecg_amount,echo_amount,payment_method,instapay_account,status,scheduled_start,patients(arabic_name,english_name)')
+      .eq('id', id).maybeSingle();
+    if (error || !b) return c.toast(error?.message || tx('Not found', 'غير موجود'), 'error');
+    const name = (ar() ? b.patients?.arabic_name || b.patients?.english_name : b.patients?.english_name || b.patients?.arabic_name) || '—';
+    const methods = METHODS.filter(m => m[0] !== 'other');
+    c.showModal({
+      title: tx('Edit ECG / ECHO payment', 'تعديل دفع رسم القلب / الإيكو'),
+      body: `
+        <form id="v123Diag" class="form-grid v122-card" data-v122-own>
+          <div class="full-span v122-who"><b dir="auto">${esc(name)}</b><small>${c.formatDate(b.scheduled_start)} ${esc(c.formatTime(b.scheduled_start))} • ${[b.ecg ? 'ECG' : '', b.echo ? 'ECHO' : ''].filter(Boolean).join(' + ')}</small></div>
+          ${b.ecg ? `<label>${tx('ECG amount', 'مبلغ رسم القلب')}<input id="v123Ecg" class="control" dir="ltr" inputmode="decimal" value="${Number(b.ecg_amount || 0)}"></label>` : ''}
+          ${b.echo ? `<label>${tx('ECHO amount', 'مبلغ الإيكو')}<input id="v123Echo" class="control" dir="ltr" inputmode="decimal" value="${Number(b.echo_amount || 0)}"></label>` : ''}
+          <label>${tx('Payment method', 'طريقة الدفع')}<select id="v123Method" class="control">
+            ${methods.map(([v, e, a2]) => `<option value="${v}" ${(b.payment_method || 'cash') === v ? 'selected' : ''}>${ar() ? a2 : e}</option>`).join('')}</select></label>
+          <div id="v123Acct" class="full-span v122-acct ${b.payment_method === 'instapay' ? '' : 'hidden'}">${chooserHtml('v123own', b.instapay_account || null)}</div>
+          <label class="full-span">${tx('Reason (optional)', 'السبب (اختياري)')}<input id="v123Reason" class="control" dir="auto"></label>
+          <div class="form-actions full-span"><button class="primary-button compact" type="submit">✓ ${tx('Save', 'حفظ')}</button></div>
+        </form>`,
+      onOpen: root => {
+        const $ = s => root.querySelector(s);
+        $('#v123Method').addEventListener('change', e => $('#v123Acct').classList.toggle('hidden', e.target.value !== 'instapay'));
+        $('#v123Diag').addEventListener('submit', async e => {
+          e.preventDefault();
+          const num = el => el ? Number(String(el.value).replace(',', '.')) : null;
+          const ecg = num($('#v123Ecg')), echo = num($('#v123Echo'));
+          if ([ecg, echo].some(v => v !== null && (!Number.isFinite(v) || v < 0))) return c.toast(tx('Check the amounts', 'راجع المبالغ'), 'error');
+          const method = $('#v123Method').value;
+          const acct = root.querySelector('input[name="v123own"]:checked')?.value || null;
+          if (method === 'instapay' && !acct) { $('#v123Acct').classList.add('v122-need'); return c.toast(tx('Choose whose InstaPay account', 'اختر الإنستاباي على حساب مين'), 'error'); }
+          const btn = e.target.querySelector('button[type=submit]');
+          btn.disabled = true;
+          const { error: err } = await c.sb.rpc('frontend_edit_diagnostic_payment', {
+            p_id: b.id, p_ecg_amount: ecg, p_echo_amount: echo, p_method: method,
+            p_instapay_account: method === 'instapay' ? acct : null, p_reason: $('#v123Reason').value.trim() || null
+          });
+          btn.disabled = false;
+          if (err) return c.toast(err.message, 'error');
+          c.toast(tx('Payment saved', 'تم حفظ الدفع'));
+          c.closeModal();
+          c.route(c.currentPage);
+        });
+      }
+    });
+  }
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest?.('[data-v123-diag]');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openDiagEdit(btn.dataset.v123Diag);
+  }, true);
+
+  window.ClinicV122 = { openActions, openDiagEdit };
 
   // ------------------------------------------------------------ entry points
   // 1) Bookings calendar: the details window of a checked-in booking gets an "Edit" button.

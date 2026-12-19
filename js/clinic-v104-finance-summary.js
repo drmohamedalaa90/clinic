@@ -38,7 +38,11 @@
   // ---------- period helpers ----------
   function pad(n) { return String(n).padStart(2, '0'); }
 
-  function rangeFor(mode, date) {
+  function rangeFor(mode, date, to) {
+    if (mode === 'range') {
+      const t = /^\d{4}-\d{2}-\d{2}$/.test(to || '') ? to : date;
+      return t < date ? { from: t, to: date } : { from: date, to: t };
+    }
     if (mode === 'all') return { from: '2000-01-01', to: C.cairoDate() };
     if (mode === 'month') {
       const [y, m] = date.split('-').map(Number);
@@ -48,7 +52,11 @@
     return { from: date, to: date };
   }
 
-  function periodText(mode, date) {
+  function periodText(mode, date, to) {
+    if (mode === 'range') {
+      const r = rangeFor(mode, date, to);
+      return txt('From ', 'من ') + C.formatDate(r.from) + txt(' to ', ' إلى ') + C.formatDate(r.to);
+    }
     if (mode === 'all') return txt('All time', 'الإجمالي');
     if (mode === 'month') {
       return new Intl.DateTimeFormat(ar() ? 'ar-EG-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -58,8 +66,8 @@
   }
 
   // ---------- the summary block ----------
-  async function overviewHtml(mode, date) {
-    const { from, to } = rangeFor(mode, date);
+  async function overviewHtml(mode, date, periodTo) {
+    const { from, to } = rangeFor(mode, date, periodTo);
     await C.loadDoctors?.(true);
 
     const [{ data, error }, prices, ipay] = await Promise.all([
@@ -134,8 +142,9 @@
 
   // ---------- simple page (secretary / doctor) ----------
   async function renderSimple(params) {
-    const mode = ['day', 'month', 'all'].includes(params.periodMode) ? params.periodMode : 'day';
+    const mode = ['day', 'month', 'all', 'range'].includes(params.periodMode) ? params.periodMode : 'day';
     const date = /^\d{4}-\d{2}-\d{2}$/.test(params.periodDate || '') ? params.periodDate : C.cairoDate();
+    const periodTo = /^\d{4}-\d{2}-\d{2}$/.test(params.periodTo || '') ? params.periodTo : date;
 
     C.setTitle(C.t('finance'));
     const main = document.getElementById('mainContent');
@@ -144,20 +153,25 @@
         <div>
           <span class="eyebrow">${txt('FINANCE', 'المالية')}</span>
           <h2>${txt('Finance summary', 'ملخص المالية')}</h2>
-          <p class="muted">${C.escape(periodText(mode, date))}</p>
+          <p class="muted">${C.escape(periodText(mode, date, periodTo))}</p>
         </div>
         ${C.hasRole('secretary') ? `<button id="fxDailyClose" class="secondary-button">🧾 ${txt('Daily closing', 'الإغلاق اليومي')}</button>` : ''}
       </section>
       <section class="fx-period">
         <div class="fx-period-tabs">
-          ${[['day', txt('Day', 'يوم')], ['month', txt('Month', 'شهر')], ['all', txt('All time', 'الإجمالي')]]
+          ${[['day', txt('Day', 'يوم')], ['month', txt('Month', 'شهر')], ['all', txt('All time', 'الإجمالي')], ['range', txt('From – to', 'من — إلى')]]
             .map(([k, l]) => `<button type="button" class="${k === mode ? 'active' : ''}" data-fx-mode="${k}">${l}</button>`).join('')}
         </div>
-        ${mode !== 'all' ? `<input id="fxDate" type="date" class="control" value="${date}">` : ''}
+        ${mode === 'range'
+          ? `<label class="fx-range">${txt('From', 'من')} <input id="fxFrom" type="date" class="control" value="${rangeFor(mode, date, periodTo).from}"></label>
+             <label class="fx-range">${txt('To', 'إلى')} <input id="fxTo" type="date" class="control" value="${rangeFor(mode, date, periodTo).to}"></label>`
+          : mode !== 'all' ? `<input id="fxDate" type="date" class="control" value="${date}">` : ''}
       </section>
       <div id="fxBody"><div class="centered calendar-loading"><div class="loader"></div></div></div>`;
 
-    const go = (m, d) => C.route('finance', { periodMode: m, periodDate: d });
+    const go = (m, d, t) => C.route('finance', { periodMode: m, periodDate: d, periodTo: t || d });
+    const fxFrom = main.querySelector('#fxFrom'), fxTo = main.querySelector('#fxTo');
+    [fxFrom, fxTo].forEach(i => i && (i.onchange = () => fxFrom.value && fxTo.value && go('range', fxFrom.value, fxTo.value)));
     main.querySelectorAll('[data-fx-mode]').forEach(b => b.onclick = () => go(b.dataset.fxMode, date));
     const dateInput = main.querySelector('#fxDate');
     if (dateInput) dateInput.onchange = () => go(mode, dateInput.value || C.cairoDate());
@@ -165,7 +179,7 @@
     if (close) close.onclick = () => C.route('secretary-daily-close');
 
     const body = main.querySelector('#fxBody');
-    body.innerHTML = await overviewHtml(mode, date);
+    body.innerHTML = await overviewHtml(mode, date, periodTo);
     bindPrices(body);
   }
 
@@ -179,8 +193,9 @@
 
     const result = await previousFinance?.(params);
 
-    const mode = ['day', 'month', 'all'].includes(params?.periodMode) ? params.periodMode : 'day';
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(params?.periodDate || '') ? params.periodDate : C.cairoDate();
+    const mode = ['day', 'month', 'all', 'range'].includes(params?.periodMode) ? params.periodMode : (localStorage.getItem('clinic_finance_period_mode') || 'day');
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(params?.periodDate || '') ? params.periodDate : (localStorage.getItem('clinic_finance_period_date') || C.cairoDate());
+    const periodTo = params?.periodTo || localStorage.getItem('clinic_finance_period_to') || date;
 
     const oldGrid = document.querySelector('#mainContent .finance-summary-grid');
     const holder = document.createElement('div');
@@ -191,7 +206,7 @@
     } else {
       document.querySelector('#mainContent .page-toolbar')?.after(holder);
     }
-    holder.innerHTML = await overviewHtml(mode, date);
+    holder.innerHTML = await overviewHtml(mode, date, periodTo);
     bindPrices(holder);
     return result;
   };

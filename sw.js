@@ -1,4 +1,4 @@
-const CACHE = 'operation-clinic-v122-edit-payment';
+const CACHE = 'operation-clinic-v123-diag-pay-range';
 
 const STATIC = [
   './',
