@@ -62,9 +62,10 @@
     const { from, to } = rangeFor(mode, date);
     await C.loadDoctors?.(true);
 
-    const [{ data, error }, prices] = await Promise.all([
+    const [{ data, error }, prices, ipay] = await Promise.all([
       C.sb.rpc('frontend_finance_overview', { p_from: from, p_to: to }),
-      C.isManagement() ? C.sb.rpc('frontend_get_diagnostic_prices') : Promise.resolve({ data: null })
+      C.isManagement() ? C.sb.rpc('frontend_get_diagnostic_prices') : Promise.resolve({ data: null }),
+      C.sb.rpc('frontend_instapay_by_account', { p_from: from, p_to: to }).then(r => r, () => ({ data: [] }))
     ]);
 
     if (error) {
@@ -92,7 +93,7 @@
         <div class="fx-totals">
           <div class="fx-total main"><span>${txt('Total income', 'إجمالي الدخل')}</span><strong>${C.formatMoney(d.income)}</strong></div>
           <div class="fx-total"><span>${txt('Cash', 'نقدي')}</span><strong>${C.formatMoney(d.cash)}</strong></div>
-          <div class="fx-total"><span>InstaPay</span><strong>${C.formatMoney(d.instapay)}</strong></div>
+          <div class="fx-total"><span>InstaPay</span><strong>${C.formatMoney(d.instapay)}</strong>${(ipay?.data || []).length ? `<small class="v122-ipay">${(ipay.data || []).map(x => `<span>${x.account ? C.escape(C.doctorName(x.account)) : txt('Not set', 'غير محدد')}: <b>${C.formatMoney(x.amount)}</b></span>`).join('')}</small>` : ''}</div>
           <div class="fx-total"><span>${txt('Expenses', 'المصروفات')}</span><strong>${C.formatMoney(d.expenses)}</strong></div>
           <div class="fx-total ${net < 0 ? 'neg' : 'pos'}"><span>${txt('Net', 'الصافي')}</span><strong>${C.formatMoney(net)}</strong></div>
         </div>

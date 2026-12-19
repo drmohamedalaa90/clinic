@@ -450,7 +450,8 @@
       const dn=doc?(C.localizedPersonName?C.localizedPersonName(doc):doc.display_name):'';
       const day=new Date(a.scheduled_start).toLocaleDateString(ar?'ar-EG':'en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Cairo'});
       const type=a.appointment_type==='follow_up'?(ar?'متابعة':'Follow-up'):(ar?'كشف':'New');
-      return '<span class="pt-visit s-'+st[2]+'"><b>'+C.escape(day)+'</b> • '+C.escape(type)+(dn?' • '+C.escape(dn):'')+' • <em>'+(ar?st[0]:st[1])+'</em></span>';
+      const editable=C.isReception()&&['arrived','waiting','with_doctor','completed'].includes(a.status);
+      return '<span class="pt-visit s-'+st[2]+(editable?' editable" data-appt="'+a.id+'" title="'+(ar?'تعديل المبلغ أو التاريخ':'Edit amount or date')+'"':'"')+'><b>'+C.escape(day)+'</b> • '+C.escape(type)+(dn?' • '+C.escape(dn):'')+' • <em>'+(ar?st[0]:st[1])+'</em></span>';
     }).join('');
     const more=list.length>shown.length?'<span class="pt-visit more">+'+(list.length-shown.length)+'</span>':'';
     return '<div class="pt-visits"><span class="pt-visits-label">'+(ar?'الحجوزات':'Bookings')+' ('+list.length+')</span>'+chips+more+'</div>';
